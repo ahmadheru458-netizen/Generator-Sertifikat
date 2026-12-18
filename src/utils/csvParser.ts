@@ -85,13 +85,18 @@ export function parseStudentText(
   preferTab = false
 ): { records: StudentRecord[]; delimiterUsed: string } {
   const cleaned = rawText.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
-  const lines = cleaned
+  let lines = cleaned
     .split('\n')
     .map((l) => l.trimEnd())
     .filter((l) => l.trim().length > 0);
 
+  // Skip Excel's optional sep=; or sep=, directive line
+  if (lines.length > 0 && /^sep\s*=\s*[;,\t]$/i.test(lines[0].trim())) {
+    lines = lines.slice(1);
+  }
+
   if (lines.length === 0) {
-    return { records: [], delimiterUsed: ',' };
+    return { records: [], delimiterUsed: ';' };
   }
 
   const delimiter = detectDelimiter(lines, preferTab);
@@ -148,6 +153,7 @@ export function downloadCsvTemplate(): void {
     ['Nadia Putri Kusuma Wardani', 'XI AKL 1', 'Akuntansi dan Keuangan Lembaga', 'PERINGKAT 3'],
   ];
 
+  // Use semicolon delimiter + UTF-8 BOM so Indonesian Excel opens each field in its own column
   const csvContent =
     '\uFEFF' +
     rows
@@ -157,7 +163,7 @@ export function downloadCsvTemplate(): void {
             const escaped = val.replace(/"/g, '""');
             return /[",;\n]/.test(escaped) ? `"${escaped}"` : escaped;
           })
-          .join(',')
+          .join(';')
       )
       .join('\r\n');
 

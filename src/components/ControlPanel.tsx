@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   Building2,
   Check,
+  Copy,
   Download,
   FileSpreadsheet,
   FileUp,
@@ -28,6 +29,7 @@ import {
   VisualAssetsConfig,
 } from '../types';
 import { createStudentId, downloadCsvTemplate, parseStudentText } from '../utils/csvParser';
+import { downloadExcelTemplate, parseXlsxFile } from '../utils/xlsxHelper';
 
 interface ControlPanelProps {
   activeTab: ControlTab;
@@ -73,8 +75,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   const rightLogoRef = useRef<HTMLInputElement>(null);
   const signatureRef = useRef<HTMLInputElement>(null);
 
+  const [bulkMode, setBulkMode] = useState<'grid' | 'paste'>('grid');
+  const [gridRows, setGridRows] = useState<
+    { namaSiswa: string; kelas: string; konsentrasiKeahlian: string; peringkat: string }[]
+  >([
+    { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 1' },
+    { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 2' },
+    { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 3' },
+  ]);
   const [pasteText, setPasteText] = useState('');
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
+  const [copiedHeader, setCopiedHeader] = useState(false);
   const [newStudent, setNewStudent] = useState({
     namaSiswa: '',
     kelas: '',
@@ -88,9 +99,30 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     onUpdateInstitution({ ...institution, [key]: value });
   };
 
-  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const isXlsx = /\.xlsx$/i.test(file.name);
+
+    if (isXlsx) {
+      try {
+        const records = await parseXlsxFile(file);
+        if (records.length > 0) {
+          onSetStudents(records);
+          onSelectStudent(0);
+          setImportFeedback(
+            `Berhasil mengimpor ${records.length} data siswa dari file Excel (.xlsx).`
+          );
+        } else {
+          setImportFeedback('File Excel kosong atau format 4 kolom tidak terbaca.');
+        }
+      } catch {
+        setImportFeedback('Gagal membaca file .xlsx. Pastikan file tidak dikunci password.');
+      }
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = (ev) => {
       const content = String(ev.target?.result ?? '');
@@ -107,6 +139,103 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     };
     reader.readAsText(file, 'UTF-8');
     e.target.value = '';
+  };
+
+  const handleCopyColumnHeaders = async () => {
+    const tsv = 'NAMA_SISWA\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT';
+    try {
+      await navigator.clipboard.writeText(tsv);
+      setCopiedHeader(true);
+      setTimeout(() => setCopiedHeader(false), 1800);
+    } catch {
+      setImportFeedback('Salin header manual: NAMA_SISWA | KELAS | KONSENTRASI_KEAHLIAN | PERINGKAT');
+    }
+  };
+
+  const handleGridCellChange = (
+    rowIndex: number,
+    field: 'namaSiswa' | 'kelas' | 'konsentrasiKeahlian' | 'peringkat',
+    value: string
+  ) => {
+    setGridRows((prev) =>
+      prev.map((row, idx) => (idx === rowIndex ? { ...row, [field]: value } : row))
+    );
+  };
+
+  const handleGridCellPaste = (
+    e: React.ClipboardEvent<HTMLInputElement>,
+    startRow: number,
+    startCol: number
+  ) => {
+    const text = e.clipboardData.getData('text');
+    if (!text || (!text.includes('\t') && !text.includes('\n'))) return;
+    e.preventDefault();
+
+    const lines = text
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
+      .split('\n')
+      .filter((l) => l.trim().length > 0);
+    if (lines.length === 0) return;
+
+    const fields: ('namaSiswa' | 'kelas' | 'konsentrasiKeahlian' | 'peringkat')[] = [
+      'namaSiswa',
+      'kelas',
+      'konsentrasiKeahlian',
+      'peringkat',
+    ];
+
+    setGridRows((prev) => {
+      const next = [...prev];
+      while (next.length < startRow + lines.length) {
+        next.push({ namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: '' });
+      }
+      lines.forEach((line, rOff) => {
+        const cols = line.split('\t');
+        const targetRow = { ...next[startRow + rOff] };
+        cols.forEach((val, cOff) => {
+          const targetCol = startCol + cOff;
+          if (targetCol < fields.length) {
+            targetRow[fields[targetCol]] = val.trim();
+          }
+        });
+        next[startRow + rOff] = targetRow;
+      });
+      return next;
+    });
+  };
+
+  const handleGridImport = (mode: 'replace' | 'append') => {
+    const valid = gridRows
+      .filter((r) => r.namaSiswa.trim().length > 0)
+      .map((r) => ({
+        id: createStudentId(),
+        namaSiswa: r.namaSiswa.trim(),
+        kelas: r.kelas.trim() || '-',
+        konsentrasiKeahlian: r.konsentrasiKeahlian.trim() || '-',
+        peringkat: r.peringkat.trim() || 'PERINGKAT 1',
+      }));
+
+    if (valid.length === 0) {
+      setImportFeedback('Isi minimal 1 kolom NAMA_SISWA terlebih dahulu.');
+      return;
+    }
+
+    if (mode === 'replace') {
+      onSetStudents(valid);
+      onSelectStudent(0);
+      setImportFeedback(`Memuat ${valid.length} siswa dari pengisian per kolom.`);
+    } else {
+      const combined = [...students, ...valid];
+      onSetStudents(combined);
+      onSelectStudent(students.length);
+      setImportFeedback(`Menambahkan ${valid.length} siswa dari pengisian per kolom.`);
+    }
+    setGridRows([
+      { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 1' },
+      { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 2' },
+      { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 3' },
+    ]);
   };
 
   const handlePasteImport = (mode: 'replace' | 'append') => {
@@ -413,7 +542,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* TAB 2: DATA SISWA */}
         {activeTab === 'siswa' && (
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
                   Manajemen Data Siswa
@@ -422,15 +551,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   Total: {students.length} siswa · Aktif #{students.length > 0 ? activeStudentIndex + 1 : 0}
                 </p>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={downloadExcelTemplate}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title="Download Template Excel 4 Kolom (.xlsx)"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Template Excel (.xlsx)
+                </button>
                 <button
                   type="button"
                   onClick={downloadCsvTemplate}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  title="Download Template CSV"
+                  title="Download Template CSV (pemisah titik koma ;)"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Template
+                  CSV
                 </button>
                 <button
                   type="button"
@@ -442,18 +580,18 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               </div>
             </div>
 
-            {/* CSV Upload + Excel Paste */}
+            {/* Impor Massal (CSV / Excel / Sheets) + Pengisian Per Kolom */}
             <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
                   <FileSpreadsheet className="w-4 h-4 text-slate-600" />
-                  Impor Massal (CSV / Excel / Sheets)
+                  Impor Massal (Excel / CSV / Sheets)
                 </span>
                 <input
                   ref={csvInputRef}
                   type="file"
-                  accept=".csv,.txt"
-                  onChange={handleCsvUpload}
+                  accept=".xlsx,.csv,.txt"
+                  onChange={handleFileUpload}
                   className="hidden"
                 />
                 <button
@@ -462,44 +600,224 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <FileUp className="w-3.5 h-3.5" />
-                  Unggah .CSV
+                  Unggah .XLSX / .CSV
                 </button>
               </div>
 
-              <div>
-                <textarea
-                  rows={3}
-                  value={pasteText}
-                  onChange={(e) => setPasteText(e.target.value)}
-                  placeholder={
-                    'Tempel (Copy-Paste) baris tabel dari Excel / Google Sheets:\nNAMA_SISWA\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT'
-                  }
-                  className="w-full px-2.5 py-2 text-xs font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 resize-y"
-                />
-                <div className="flex items-center justify-between gap-2 mt-2">
-                  <span className="text-[11px] text-slate-500">
-                    Mendukung pemisah Tab, koma (,), atau titik koma (;).
+              {/* 4-Column Structure Guide + Copy Header */}
+              <div className="bg-white border border-slate-200 rounded-lg p-2 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-semibold text-slate-600">
+                    Format 4 Kolom Terpisah (A – D)
                   </span>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      disabled={!pasteText.trim()}
-                      onClick={() => handlePasteImport('append')}
-                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Tambahkan
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!pasteText.trim()}
-                      onClick={() => handlePasteImport('replace')}
-                      className="px-2.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap cursor-pointer"
-                    >
-                      Ganti Semua
-                    </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyColumnHeaders}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded transition-colors cursor-pointer"
+                  >
+                    {copiedHeader ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-600" />
+                        Header Disalin
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        Salin Header ke Excel/Sheets
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className="grid grid-cols-4 gap-1 text-[10px] font-mono-tabular text-slate-700">
+                  <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
+                    A: NAMA_SISWA
+                  </div>
+                  <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
+                    B: KELAS
+                  </div>
+                  <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
+                    C: KONSENTRASI
+                  </div>
+                  <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
+                    D: PERINGKAT
                   </div>
                 </div>
               </div>
+
+              {/* Mode Switcher: Isi Per Kolom vs Tempel Teks */}
+              <div className="grid grid-cols-2 gap-1 p-0.5 bg-slate-200/70 rounded-lg">
+                <button
+                  type="button"
+                  onClick={() => setBulkMode('grid')}
+                  className={`py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    bulkMode === 'grid'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Isi Per Kolom (A–D)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setBulkMode('paste')}
+                  className={`py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                    bulkMode === 'paste'
+                      ? 'bg-white text-slate-900 shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  Tempel Teks Excel / CSV
+                </button>
+              </div>
+
+              {bulkMode === 'grid' ? (
+                <div className="space-y-2">
+                  <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
+                    <div className="grid grid-cols-[1.4fr_0.7fr_1.3fr_0.9fr] bg-slate-900 text-white text-[10px] font-semibold">
+                      <div className="px-2 py-1.5 border-r border-slate-700 truncate">
+                        NAMA_SISWA
+                      </div>
+                      <div className="px-2 py-1.5 border-r border-slate-700 truncate">
+                        KELAS
+                      </div>
+                      <div className="px-2 py-1.5 border-r border-slate-700 truncate">
+                        KONSENTRASI
+                      </div>
+                      <div className="px-2 py-1.5 truncate">PERINGKAT</div>
+                    </div>
+                    <div className="divide-y divide-slate-200 max-h-[175px] overflow-y-auto thin-scrollbar">
+                      {gridRows.map((row, rIdx) => (
+                        <div
+                          key={rIdx}
+                          className="grid grid-cols-[1.4fr_0.7fr_1.3fr_0.9fr] divide-x divide-slate-200"
+                        >
+                          <input
+                            type="text"
+                            placeholder="Nama siswa..."
+                            value={row.namaSiswa}
+                            onChange={(e) =>
+                              handleGridCellChange(rIdx, 'namaSiswa', e.target.value)
+                            }
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 0)}
+                            className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
+                          />
+                          <input
+                            type="text"
+                            placeholder="XI TKJ 1"
+                            value={row.kelas}
+                            onChange={(e) =>
+                              handleGridCellChange(rIdx, 'kelas', e.target.value)
+                            }
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 1)}
+                            className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Jurusan..."
+                            value={row.konsentrasiKeahlian}
+                            onChange={(e) =>
+                              handleGridCellChange(
+                                rIdx,
+                                'konsentrasiKeahlian',
+                                e.target.value
+                              )
+                            }
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 2)}
+                            className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
+                          />
+                          <input
+                            type="text"
+                            placeholder="PERINGKAT 1"
+                            value={row.peringkat}
+                            onChange={(e) =>
+                              handleGridCellChange(rIdx, 'peringkat', e.target.value)
+                            }
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 3)}
+                            className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setGridRows((prev) => [
+                          ...prev,
+                          {
+                            namaSiswa: '',
+                            kelas: '',
+                            konsentrasiKeahlian: '',
+                            peringkat: '',
+                          },
+                        ])
+                      }
+                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-slate-700 hover:text-slate-900 bg-white border border-slate-300 rounded cursor-pointer"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Baris
+                    </button>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleGridImport('append')}
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        Tambahkan
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleGridImport('replace')}
+                        className="px-2.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        Ganti Semua
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[10.5px] text-slate-500">
+                    Tips: Anda juga bisa langsung Copy-Paste kolom dari Excel/Sheets ke
+                    dalam kotak tabel di atas.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  <textarea
+                    rows={4}
+                    value={pasteText}
+                    onChange={(e) => setPasteText(e.target.value)}
+                    placeholder={
+                      'Tempel (Copy-Paste) 4 kolom dari Excel / Google Sheets:\nNAMA_SISWA\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT'
+                    }
+                    className="w-full px-2.5 py-2 text-xs font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 resize-y"
+                  />
+                  <div className="flex items-center justify-between gap-2 mt-2">
+                    <span className="text-[11px] text-slate-500 font-mono-tabular">
+                      {pasteText.trim()
+                        ? `Terdeteksi ${parseStudentText(pasteText, true).records.length} baris siap impor`
+                        : 'Mendukung Tab (Excel/Sheets), titik koma (;), atau koma (,).'}
+                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={!pasteText.trim()}
+                        onClick={() => handlePasteImport('append')}
+                        className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        Tambahkan
+                      </button>
+                      <button
+                        type="button"
+                        disabled={!pasteText.trim()}
+                        onClick={() => handlePasteImport('replace')}
+                        className="px-2.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        Ganti Semua
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {importFeedback && (
                 <div className="flex items-center justify-between gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-2.5 py-1.5">
