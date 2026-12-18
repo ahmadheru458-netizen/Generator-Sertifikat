@@ -23,7 +23,7 @@ export const PrintSheetRenderer: React.FC<PrintSheetRendererProps> = ({
   visuals,
   printConfig,
 }) => {
-  const paper = PAPER_SPECS[printConfig.paperSize];
+  const paper = PAPER_SPECS[printConfig.paperSize] ?? PAPER_SPECS.A4;
 
   useEffect(() => {
     const styleId = 'dynamic-print-page-rule';

@@ -1,4 +1,12 @@
-export type ThemeId = 'navy-gold' | 'emerald-gold' | 'royal-cyan';
+export type ThemeId =
+  | 'navy-gold'
+  | 'emerald-gold'
+  | 'royal-cyan'
+  | 'maroon-gold'
+  | 'batik-nusantara'
+  | 'obsidian-platinum'
+  | 'teal-amber'
+  | 'indigo-rose';
 
 export type PaperSize = 'A4' | 'F4';
 
@@ -6,7 +14,7 @@ export type PrintScope = 'active' | 'all' | 'range';
 
 export type PrintMargin = 'full' | 'safe';
 
-export type NameFontStyle = 'serif' | 'script';
+export type NameFontStyle = 'serif' | 'script' | 'sans';
 
 export type ControlTab = 'instansi' | 'siswa' | 'desain' | 'cetak';
 
@@ -34,6 +42,8 @@ export interface StudentRecord {
 export interface VisualAssetsConfig {
   theme: ThemeId;
   nameFont: NameFontStyle;
+  showWatermark: boolean;
+  showSeal: boolean;
   showLeftLogo: boolean;
   leftLogoDataUrl: string | null;
   showRightLogo: boolean;

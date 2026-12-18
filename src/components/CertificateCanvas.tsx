@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { CERTIFICATE_THEMES, PAPER_SPECS } from '../constants';
 import { InstitutionConfig, PaperSize, StudentRecord, VisualAssetsConfig } from '../types';
 import { AutoShrinkText } from './AutoShrinkText';
@@ -23,7 +23,9 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
   paperSize,
   studentIndex = 0,
 }) => {
-  const paper = PAPER_SPECS[paperSize];
+  const [rightLogoFailed, setRightLogoFailed] = useState(false);
+
+  const paper = PAPER_SPECS[paperSize] ?? PAPER_SPECS.A4;
   const theme =
     CERTIFICATE_THEMES.find((t) => t.id === visuals.theme) ?? CERTIFICATE_THEMES[0];
 
@@ -33,21 +35,17 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
     String(studentIndex + 1).padStart(3, '0')
   );
 
-  const isNavy = visuals.theme === 'navy-gold';
-  const isEmerald = visuals.theme === 'emerald-gold';
-
-  const badgeBg = isNavy
-    ? 'linear-gradient(90deg, #0F2347 0%, #1D3B6F 50%, #0F2347 100%)'
-    : isEmerald
-    ? 'linear-gradient(90deg, #0C3B2E 0%, #155947 50%, #0C3B2E 100%)'
-    : 'linear-gradient(90deg, #153B8B 0%, #0284C7 100%)';
+  const badgeBg = `linear-gradient(90deg, ${theme.primaryColor} 0%, ${theme.accentColor} 180%)`;
 
   const nameFontClass =
     visuals.nameFont === 'script'
       ? 'font-cert-script font-normal'
+      : visuals.nameFont === 'sans'
+      ? 'font-cert-sans font-extrabold uppercase tracking-[0.03em]'
       : 'font-cert-serif font-bold tracking-tight';
 
-  const nameMaxSize = visuals.nameFont === 'script' ? 48 : 36;
+  const nameMaxSize =
+    visuals.nameFont === 'script' ? 48 : visuals.nameFont === 'sans' ? 30 : 36;
 
   return (
     <div
@@ -59,14 +57,16 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
         color: theme.textColor,
       }}
     >
-      {/* Subtle geometric guilloche watermark grid in very faint vector */}
-      <div
-        className="absolute inset-0 pointer-events-none opacity-[0.035]"
-        style={{
-          backgroundImage: `radial-gradient(${theme.primaryColor} 1px, transparent 1px)`,
-          backgroundSize: '22px 22px',
-        }}
-      />
+      {/* Optional subtle guilloche dot texture */}
+      {visuals.showWatermark && (
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.035]"
+          style={{
+            backgroundImage: `radial-gradient(${theme.primaryColor} 1px, transparent 1px)`,
+            backgroundSize: '22px 22px',
+          }}
+        />
+      )}
 
       {/* Vector Frame & Corner Ornaments */}
       <CertificateThemeDecor
@@ -79,7 +79,10 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
       <div className="relative z-10 w-full h-full px-[76px] py-[48px] flex flex-col justify-between">
         {/* TOP: KOP SURAT + LOGOS */}
         <header className="w-full">
-          <div className="flex items-center justify-between gap-6 pb-3.5 border-b-2" style={{ borderColor: theme.primaryColor }}>
+          <div
+            className="flex items-center justify-between gap-6 pb-3.5 border-b-2"
+            style={{ borderColor: theme.primaryColor }}
+          >
             {/* Left Logo */}
             <div className="w-[78px] h-[78px] flex items-center justify-center shrink-0">
               {visuals.showLeftLogo ? (
@@ -120,18 +123,25 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
               </h2>
             </div>
 
-            {/* Right Logo (SMKN 1 Sidayu default) */}
+            {/* Right Logo (SMKN 1 Sidayu default with resilient fallback) */}
             <div className="w-[78px] h-[78px] flex items-center justify-center shrink-0">
-              {visuals.showRightLogo && visuals.rightLogoDataUrl ? (
-                <img
-                  src={visuals.rightLogoDataUrl}
-                  alt="Logo SMK Negeri 1 Sidayu"
-                  className="max-w-full max-h-full object-contain"
-                />
+              {visuals.showRightLogo ? (
+                visuals.rightLogoDataUrl && !rightLogoFailed ? (
+                  <img
+                    src={visuals.rightLogoDataUrl}
+                    alt="Logo SMK Negeri 1 Sidayu"
+                    onError={() => setRightLogoFailed(true)}
+                    className="max-w-full max-h-full object-contain"
+                  />
+                ) : (
+                  <DefaultLeftCrestSvg
+                    primary={theme.primaryColor}
+                    accent={theme.accentColor}
+                  />
+                )
               ) : null}
             </div>
           </div>
-          {/* Thin secondary accent rule */}
           <div
             className="w-full h-[2px] mt-[3px]"
             style={{ backgroundColor: theme.accentColor }}
@@ -140,7 +150,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
 
         {/* CENTER: CERTIFICATE TITLE, RECIPIENT, MAJOR, RANK */}
         <main className="flex-1 flex flex-col items-center justify-center text-center py-2 px-4">
-          {/* Judul Piagam */}
           <h1
             className="font-cert-serif font-extrabold uppercase tracking-[0.14em] text-[32px] leading-none"
             style={{ color: theme.primaryColor }}
@@ -148,7 +157,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             {institution.judulPiagam || 'PIAGAM PENGHARGAAN'}
           </h1>
 
-          {/* Nomor Surat */}
           <p className="font-cert-sans text-[13px] font-medium tracking-[0.06em] mt-2 text-slate-700">
             Nomor : {formattedNomor}
           </p>
@@ -157,7 +165,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             Diberikan dengan bangga kepada :
           </p>
 
-          {/* NAMA_SISWA (Auto-Shrink 1-line) */}
           <div className="w-full max-w-[820px] px-4 py-1">
             <AutoShrinkText
               text={student.namaSiswa || 'Nama Siswa'}
@@ -168,7 +175,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             />
           </div>
 
-          {/* Ornamental divider beneath student name */}
           <div className="flex items-center justify-center gap-3 w-[440px] max-w-[80%] mt-0.5 mb-3">
             <div
               className="flex-1 h-[1.5px]"
@@ -184,7 +190,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             />
           </div>
 
-          {/* Kelas & Konsentrasi Keahlian (Auto-Shrink on Major) */}
           <div className="w-full max-w-[780px] flex flex-col items-center gap-1">
             <p className="font-cert-sans text-[14px] font-semibold tracking-[0.05em] text-slate-700 uppercase">
               Kelas : <span style={{ color: theme.primaryColor }}>{student.kelas || '-'}</span>
@@ -199,14 +204,13 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             </div>
           </div>
 
-          {/* Peringkat Prestasi Ribbon */}
           <div className="mt-4 mb-3 flex items-center justify-center">
             <div
               className="px-10 py-2 relative flex items-center justify-center shadow-sm"
               style={{
                 background: badgeBg,
                 border: `1.5px solid ${theme.accentColor}`,
-                borderRadius: visuals.theme === 'royal-cyan' ? '4px' : '2px',
+                borderRadius: visuals.theme === 'royal-cyan' || visuals.theme === 'teal-amber' ? '4px' : '2px',
               }}
             >
               <span className="font-cert-sans text-[15px] font-bold tracking-[0.16em] uppercase text-white">
@@ -215,7 +219,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             </div>
           </div>
 
-          {/* Keterangan Kegiatan */}
           <p className="font-cert-sans text-[14px] leading-relaxed text-slate-700 max-w-[740px] text-balance mt-1">
             {institution.keteranganKegiatan ||
               'Atas prestasinya dalam Penilaian Akhir Semester / Tahun Ajaran 2026/2027'}
@@ -224,23 +227,25 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
 
         {/* BOTTOM: SEAL + SIGNATURE BLOCK */}
         <footer className="w-full flex items-end justify-between pt-2">
-          {/* Left Achievement Medallion Seal */}
           <div className="flex items-center gap-4 pl-2 pb-1">
-            <CertificateSealSvg theme={visuals.theme} />
-            <div className="text-left leading-snug">
-              <p
-                className="font-cert-sans text-[10.5px] font-bold tracking-[0.14em] uppercase"
-                style={{ color: theme.primaryColor }}
-              >
-                TERVERIFIKASI RESMI
-              </p>
-              <p className="font-cert-sans text-[10px] text-slate-500 mt-0.5">
-                {institution.namaSekolah || 'SMK NEGERI 1 SIDAYU'}
-              </p>
-            </div>
+            {visuals.showSeal ? (
+              <>
+                <CertificateSealSvg theme={visuals.theme} />
+                <div className="text-left leading-snug">
+                  <p
+                    className="font-cert-sans text-[10.5px] font-bold tracking-[0.14em] uppercase"
+                    style={{ color: theme.primaryColor }}
+                  >
+                    TERVERIFIKASI RESMI
+                  </p>
+                  <p className="font-cert-sans text-[10px] text-slate-500 mt-0.5">
+                    {institution.namaSekolah || 'SMK NEGERI 1 SIDAYU'}
+                  </p>
+                </div>
+              </>
+            ) : null}
           </div>
 
-          {/* Right Headmaster Signature Block */}
           <div className="w-[330px] text-left font-cert-sans text-[12.5px] leading-snug relative pr-2">
             <p className="text-slate-700">
               {institution.tempatTanggal || 'Gresik, 18 Desember 2026'}
@@ -249,7 +254,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
               Kepala {institution.namaSekolah || 'SMK Negeri 1 Sidayu'},
             </p>
 
-            {/* Signature & Stamp Overlay Slot */}
             <div className="relative h-[68px] w-full flex items-center justify-start my-1">
               {visuals.signatureDataUrl ? (
                 <img

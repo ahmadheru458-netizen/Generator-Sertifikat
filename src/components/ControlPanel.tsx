@@ -728,13 +728,17 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         {/* TAB 3: DESAIN */}
         {activeTab === 'desain' && (
           <div className="space-y-5">
-            {/* Theme Selector */}
+            {/* Theme Selector (8 Pure-SVG Themes) */}
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Tema Vektor Piagam</h2>
-              <p className="text-xs text-slate-500 mt-0.5 mb-2.5">
+              <div className="flex items-center justify-between mb-1">
+                <h2 className="text-sm font-bold text-slate-900">
+                  Tema Vektor Piagam ({CERTIFICATE_THEMES.length} Pilihan)
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 mb-3">
                 Bingkai & ornamen SVG murni tanpa gambar eksternal.
               </p>
-              <div className="space-y-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {CERTIFICATE_THEMES.map((t) => {
                   const selected = visuals.theme === t.id;
                   return (
@@ -742,29 +746,33 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       key={t.id}
                       type="button"
                       onClick={() => onUpdateVisuals({ ...visuals, theme: t.id })}
-                      className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                      className={`w-full text-left p-2.5 rounded-xl border transition-all flex items-center justify-between gap-2 cursor-pointer ${
                         selected
                           ? 'border-slate-900 bg-slate-900/5 ring-1 ring-slate-900'
                           : 'border-slate-200 hover:border-slate-300 bg-white'
                       }`}
                     >
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-2.5 min-w-0">
                         <div className="flex -space-x-1.5 shrink-0">
                           <span
-                            className="w-6 h-6 rounded-full border border-white shadow-xs"
+                            className="w-5 h-5 rounded-full border border-white shadow-xs"
                             style={{ backgroundColor: t.primaryColor }}
                           />
                           <span
-                            className="w-6 h-6 rounded-full border border-white shadow-xs"
+                            className="w-5 h-5 rounded-full border border-white shadow-xs"
                             style={{ backgroundColor: t.accentColor }}
                           />
                         </div>
-                        <div>
-                          <p className="text-xs font-bold text-slate-900">{t.name}</p>
-                          <p className="text-[11px] text-slate-500">{t.subtitle}</p>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 truncate">
+                            {t.name}
+                          </p>
+                          <p className="text-[11px] text-slate-500 truncate">
+                            {t.subtitle}
+                          </p>
                         </div>
                       </div>
-                      {selected && <Check className="w-4 h-4 text-slate-900 shrink-0" />}
+                      {selected && <Check className="w-3.5 h-3.5 text-slate-900 shrink-0" />}
                     </button>
                   );
                 })}
@@ -776,43 +784,96 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               <label className="block text-xs font-bold text-slate-900 mb-2">
                 Gaya Huruf Nama Siswa (Auto-Shrink Aktif)
               </label>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => onUpdateVisuals({ ...visuals, nameFont: 'serif' })}
-                  className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                  className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                     visuals.nameFont === 'serif'
                       ? 'border-slate-900 bg-slate-900 text-white'
                       : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
                   }`}
                 >
-                  <p className="font-cert-serif font-bold text-sm">Playfair Serif</p>
+                  <p className="font-cert-serif font-bold text-xs truncate">Playfair</p>
                   <p
-                    className={`text-[11px] mt-0.5 ${
+                    className={`text-[10.5px] mt-0.5 truncate ${
                       visuals.nameFont === 'serif' ? 'text-slate-300' : 'text-slate-500'
                     }`}
                   >
-                    Formal & Tegas
+                    Serif Formal
                   </p>
                 </button>
                 <button
                   type="button"
                   onClick={() => onUpdateVisuals({ ...visuals, nameFont: 'script' })}
-                  className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                  className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
                     visuals.nameFont === 'script'
                       ? 'border-slate-900 bg-slate-900 text-white'
                       : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
                   }`}
                 >
-                  <p className="font-cert-script text-lg leading-none">Great Vibes</p>
+                  <p className="font-cert-script text-base leading-none truncate">
+                    Great Vibes
+                  </p>
                   <p
-                    className={`text-[11px] mt-1 ${
+                    className={`text-[10.5px] mt-1 truncate ${
                       visuals.nameFont === 'script' ? 'text-slate-300' : 'text-slate-500'
                     }`}
                   >
-                    Kaligrafi Klasik
+                    Kaligrafi
                   </p>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateVisuals({ ...visuals, nameFont: 'sans' })}
+                  className={`p-2 rounded-lg border text-left transition-all cursor-pointer ${
+                    visuals.nameFont === 'sans'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                  }`}
+                >
+                  <p className="font-cert-sans font-extrabold text-xs truncate">
+                    MONTSERRAT
+                  </p>
+                  <p
+                    className={`text-[10.5px] mt-0.5 truncate ${
+                      visuals.nameFont === 'sans' ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    Modern Tegas
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {/* Ornamen Tambahan */}
+            <div className="pt-4 border-t border-slate-200">
+              <label className="block text-xs font-bold text-slate-900 mb-2">
+                Elemen Ornamen Piagam
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={visuals.showWatermark}
+                    onChange={(e) =>
+                      onUpdateVisuals({ ...visuals, showWatermark: e.target.checked })
+                    }
+                    className="rounded border-slate-300 accent-slate-900"
+                  />
+                  Pola Latar Halus
+                </label>
+                <label className="flex items-center gap-2 p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={visuals.showSeal}
+                    onChange={(e) =>
+                      onUpdateVisuals({ ...visuals, showSeal: e.target.checked })
+                    }
+                    className="rounded border-slate-300 accent-slate-900"
+                  />
+                  Medali Prestasi
+                </label>
               </div>
             </div>
 

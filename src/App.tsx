@@ -34,6 +34,8 @@ function loadInitialState(): PersistedState {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
+      const validPaper =
+        parsed.printConfig?.paperSize === 'F4' ? 'F4' : 'A4';
       return {
         institution: { ...DEFAULT_INSTITUTION, ...(parsed.institution || {}) },
         students:
@@ -41,7 +43,11 @@ function loadInitialState(): PersistedState {
             ? parsed.students
             : SAMPLE_STUDENTS,
         visuals: { ...DEFAULT_VISUAL_ASSETS, ...(parsed.visuals || {}) },
-        printConfig: { ...DEFAULT_PRINT_CONFIG, ...(parsed.printConfig || {}) },
+        printConfig: {
+          ...DEFAULT_PRINT_CONFIG,
+          ...(parsed.printConfig || {}),
+          paperSize: validPaper,
+        },
       };
     }
   } catch {
@@ -69,7 +75,7 @@ export default function App() {
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const [previewScale, setPreviewScale] = useState<number>(0.72);
 
-  const paper = PAPER_SPECS[printConfig.paperSize];
+  const paper = PAPER_SPECS[printConfig.paperSize] ?? PAPER_SPECS.A4;
 
   // Persist locally so school settings & uploaded logos remain across refreshes
   useEffect(() => {
@@ -86,14 +92,20 @@ export default function App() {
     }
   }, [institution, students, visuals, printConfig]);
 
-  // Responsive Live Preview Scaling
+  // Responsive Live Preview Scaling (handles both desktop split-height and stacked mobile width)
   const computePreviewScale = useCallback(() => {
     const container = previewContainerRef.current;
     if (!container) return;
-    const padX = 48;
+    const isDesktop = window.innerWidth >= 1024;
+    const padX = isDesktop ? 48 : 24;
+    const availW = Math.max(260, container.clientWidth - padX);
+    if (!isDesktop) {
+      const nextScale = Math.min(availW / paper.widthPx, 0.95);
+      setPreviewScale(Math.max(0.22, nextScale));
+      return;
+    }
     const padY = 48;
-    const availW = Math.max(280, container.clientWidth - padX);
-    const availH = Math.max(220, container.clientHeight - padY);
+    const availH = Math.max(240, container.clientHeight - padY);
     const nextScale = Math.min(availW / paper.widthPx, availH / paper.heightPx, 1.05);
     setPreviewScale(Math.max(0.24, nextScale));
   }, [paper.widthPx, paper.heightPx]);

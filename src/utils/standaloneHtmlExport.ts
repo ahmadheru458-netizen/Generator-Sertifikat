@@ -155,7 +155,12 @@ const PAPERS = {
 const THEMES = {
   'navy-gold': { name: 'Modern Navy & Gold', primary: '#0F2347', accent: '#C6973F', bg: '#FFFDF8', text: '#132238' },
   'emerald-gold': { name: 'Klasik Emerald & Gold', primary: '#0C3B2E', accent: '#C8A03F', bg: '#FCFBF7', text: '#102D24' },
-  'royal-cyan': { name: 'Royal Blue & Cyan', primary: '#153B8B', accent: '#0284C7', bg: '#FFFFFF', text: '#0F172A' }
+  'royal-cyan': { name: 'Royal Blue & Cyan', primary: '#153B8B', accent: '#0284C7', bg: '#FFFFFF', text: '#0F172A' },
+  'maroon-gold': { name: 'Marun & Emas Agung', primary: '#6B1422', accent: '#D4A843', bg: '#FFFDF7', text: '#2B1015' },
+  'batik-nusantara': { name: 'Batik Sogan Nusantara', primary: '#4A2C18', accent: '#C8963E', bg: '#FDF9F0', text: '#2D1A0E' },
+  'obsidian-platinum': { name: 'Obsidian & Platinum', primary: '#111827', accent: '#64748B', bg: '#FFFFFF', text: '#111827' },
+  'teal-amber': { name: 'Toska & Amber Vokasi', primary: '#0F4C5C', accent: '#D97706', bg: '#F9FCFC', text: '#0D333E' },
+  'indigo-rose': { name: 'Indigo & Rose Gold', primary: '#2E1A47', accent: '#C97B63', bg: '#FFFCFA', text: '#231438' }
 };
 
 function esc(str) {
@@ -179,6 +184,51 @@ function decorSvg(themeId, w, h) {
       <polygon points="\${w},\${h-44} \${w-165},\${h-44} \${w-135},\${h-58} \${w},\${h-58}" fill="#06B6D4"/>
     </svg>\`;
   }
+  if (themeId === 'maroon-gold') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="14" y="14" width="\${w-28}" height="\${h-28}" fill="none" stroke="#6B1422" stroke-width="10"/>
+      <rect x="25" y="25" width="\${w-50}" height="\${h-50}" fill="none" stroke="#D4A843" stroke-width="2.5"/>
+      <rect x="\${w/2-90}" y="16" width="180" height="7" fill="#D4A843"/>
+      <rect x="\${w/2-90}" y="\${h-23}" width="180" height="7" fill="#D4A843"/>
+    </svg>\`;
+  }
+  if (themeId === 'batik-nusantara') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <defs><pattern id="kw" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#4A2C18"/><circle cx="14" cy="0" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="14" cy="28" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="0" cy="14" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="28" cy="14" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/></pattern></defs>
+      <rect x="10" y="10" width="\${w-20}" height="\${h-20}" fill="none" stroke="url(#kw)" stroke-width="18"/>
+      <rect x="22" y="22" width="\${w-44}" height="\${h-44}" fill="none" stroke="#C8963E" stroke-width="2.5"/>
+    </svg>\`;
+  }
+  if (themeId === 'obsidian-platinum') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="22" y="22" width="\${w-44}" height="\${h-44}" fill="none" stroke="#111827" stroke-width="2.5"/>
+      <rect x="32" y="32" width="\${w-64}" height="\${h-64}" fill="none" stroke="#94A3B8" stroke-width="1"/>
+      <path d="M14 58V14H58" stroke="#111827" stroke-width="5" fill="none"/>
+      <path d="M\${w-58} 14H\${w-14}V58" stroke="#111827" stroke-width="5" fill="none"/>
+      <path d="M14 \${h-58}V\${h-14}H58" stroke="#111827" stroke-width="5" fill="none"/>
+      <path d="M\${w-58} \${h-14}H\${w-14}V\${h-58}" stroke="#111827" stroke-width="5" fill="none"/>
+    </svg>\`;
+  }
+  if (themeId === 'teal-amber') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="18" y="18" width="\${w-36}" height="\${h-36}" fill="none" stroke="#0F4C5C" stroke-width="4"/>
+      <rect x="28" y="28" width="\${w-56}" height="\${h-56}" fill="none" stroke="#D97706" stroke-width="1.5"/>
+      <polygon points="0,0 130,0 0,130" fill="#0F4C5C"/>
+      <polygon points="0,95 95,0 115,0 0,115" fill="#D97706"/>
+      <polygon points="\${w},\${h} \${w-130},\${h} \${w},\${h-130}" fill="#0F4C5C"/>
+      <polygon points="\${w},\${h-95} \${w-95},\${h} \${w-115},\${h} \${w},\${h-115}" fill="#D97706"/>
+    </svg>\`;
+  }
+  if (themeId === 'indigo-rose') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="18" y="18" width="\${w-36}" height="\${h-36}" rx="12" fill="none" stroke="#2E1A47" stroke-width="4.5"/>
+      <rect x="28" y="28" width="\${w-56}" height="\${h-56}" rx="8" fill="none" stroke="#C97B63" stroke-width="1.8"/>
+      <path d="M18 76C48 76 76 48 76 18" stroke="#C97B63" stroke-width="3" fill="none"/>
+      <path d="M\${w-18} 76C\${w-48} 76 \${w-76} 48 \${w-76} 18" stroke="#C97B63" stroke-width="3" fill="none"/>
+      <path d="M18 \${h-76}C48 \${h-76} 76 \${h-48} 76 \${h-18}" stroke="#C97B63" stroke-width="3" fill="none"/>
+      <path d="M\${w-18} \${h-76}C\${w-48} \${h-76} \${w-76} \${h-48} \${w-76} \${h-18}" stroke="#C97B63" stroke-width="3" fill="none"/>
+    </svg>\`;
+  }
   return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
     <rect x="18" y="18" width="\${w-36}" height="\${h-36}" fill="none" stroke="#0F2347" stroke-width="6"/>
     <rect x="27" y="27" width="\${w-54}" height="\${h-54}" fill="none" stroke="#C6973F" stroke-width="2.5"/>
@@ -198,7 +248,7 @@ function defaultLeftSvg(primary, accent) {
 }
 
 function buildCertHtml(stu, idx) {
-  const paper = PAPERS[STATE.printConfig.paperSize];
+  const paper = PAPERS[STATE.printConfig.paperSize] || PAPERS.A4;
   const t = THEMES[STATE.visuals.theme] || THEMES['navy-gold'];
   const inst = STATE.institution;
   const nomor = (inst.nomorSurat || '').replace(/\\{NO\\}/gi, String(idx + 1).padStart(3, '0'));
@@ -211,8 +261,10 @@ function buildCertHtml(stu, idx) {
   const sigHtml = STATE.visuals.signatureDataUrl
     ? \`<img src="\${STATE.visuals.signatureDataUrl}" style="max-height:68px;object-fit:contain;transform:scale(\${(STATE.visuals.signatureScale||100)/100});transform-origin:left center"/>\`
     : '';
-  const nameClass = STATE.visuals.nameFont === 'script' ? 'font-script' : 'font-serif';
-  const nameMax = STATE.visuals.nameFont === 'script' ? 48 : 36;
+  const nameClass = STATE.visuals.nameFont === 'script' ? 'font-script' : (STATE.visuals.nameFont === 'sans' ? 'font-cert' : 'font-serif');
+  const nameMax = STATE.visuals.nameFont === 'script' ? 48 : (STATE.visuals.nameFont === 'sans' ? 30 : 36);
+  const nameWeight = STATE.visuals.nameFont === 'script' ? 400 : (STATE.visuals.nameFont === 'sans' ? 800 : 700);
+  const nameExtra = STATE.visuals.nameFont === 'sans' ? 'text-transform:uppercase;' : '';
 
   return \`<div class="cert-sheet" style="width:\${paper.widthPx}px;height:\${paper.heightPx}px;background:\${t.bg};color:\${t.text}">
     \${decorSvg(STATE.visuals.theme, paper.widthPx, paper.heightPx)}
@@ -235,7 +287,7 @@ function buildCertHtml(stu, idx) {
         <div class="font-cert" style="font-size:13px;font-weight:500;margin-top:8px;color:#334155">Nomor : \${esc(nomor)}</div>
         <div class="font-cert" style="font-size:13.5px;color:#475569;margin-top:16px;margin-bottom:4px">Diberikan dengan bangga kepada :</div>
         <div data-shrink-box style="width:100%;max-width:800px;display:flex;justify-content:center;overflow:hidden">
-          <span data-shrink-text data-max="\${nameMax}" data-min="16" class="\${nameClass}" style="white-space:nowrap;font-weight:\${STATE.visuals.nameFont==='script'?400:700};color:\${t.primary};font-size:\${nameMax}px">\${esc(stu.namaSiswa)}</span>
+          <span data-shrink-text data-max="\${nameMax}" data-min="16" class="\${nameClass}" style="white-space:nowrap;font-weight:\${nameWeight};\${nameExtra}color:\${t.primary};font-size:\${nameMax}px">\${esc(stu.namaSiswa)}</span>
         </div>
         <div style="width:420px;height:1.5px;background:\${t.accent};margin:6px 0 12px"></div>
         <div class="font-cert" style="font-size:14px;font-weight:600;text-transform:uppercase;color:#334155">Kelas : <span style="color:\${t.primary}">\${esc(stu.kelas)}</span></div>
@@ -247,7 +299,7 @@ function buildCertHtml(stu, idx) {
       </div>
 
       <div style="display:flex;align-items:flex-end;justify-content:space-between">
-        <div class="font-cert" style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;color:\${t.primary};text-transform:uppercase">TERVERIFIKASI RESMI · \${esc(inst.namaSekolah)}</div>
+        <div class="font-cert" style="font-size:10.5px;font-weight:700;letter-spacing:0.12em;color:\${t.primary};text-transform:uppercase">\${STATE.visuals.showSeal ? 'TERVERIFIKASI RESMI · ' + esc(inst.namaSekolah) : ''}</div>
         <div class="font-cert" style="width:330px;font-size:12.5px;line-height:1.35">
           <div>\${esc(inst.tempatTanggal)}</div>
           <div style="font-weight:600;color:\${t.primary};margin-top:2px">Kepala \${esc(inst.namaSekolah)},</div>
@@ -282,7 +334,7 @@ function applyAutoShrink(rootEl) {
 }
 
 function renderPreview() {
-  const paper = PAPERS[STATE.printConfig.paperSize];
+  const paper = PAPERS[STATE.printConfig.paperSize] || PAPERS.A4;
   document.getElementById('paperBadge').textContent = \`\${STATE.printConfig.paperSize} · \${paper.widthMm}×\${paper.heightMm} mm\`;
   const total = STATE.students.length;
   if (activeIndex >= total) activeIndex = Math.max(0, total - 1);
@@ -301,7 +353,7 @@ function renderPreview() {
 }
 
 function renderPrintQueue() {
-  const paper = PAPERS[STATE.printConfig.paperSize];
+  const paper = PAPERS[STATE.printConfig.paperSize] || PAPERS.A4;
   document.getElementById('dynamic-page-css').textContent = \`@media print { @page { size: \${paper.widthMm}mm \${paper.heightMm}mm; margin: 0mm; } }\`;
   const list = STATE.students;
   let items = [];
@@ -368,17 +420,16 @@ function renderSidebar() {
       </div>\`;
   } else if (activeTab === 'desain') {
     body.innerHTML = \`
-      <div class="field"><label>Tema Vektor</label>
+      <div class="field"><label>Tema Vektor (8 Pilihan)</label>
         <select onchange="STATE.visuals.theme=this.value;renderPreview()">
-          <option value="navy-gold" \${STATE.visuals.theme==='navy-gold'?'selected':''}>Modern Navy & Gold (Formal Elegan)</option>
-          <option value="emerald-gold" \${STATE.visuals.theme==='emerald-gold'?'selected':''}>Klasik Emerald & Gold (Prestisius)</option>
-          <option value="royal-cyan" \${STATE.visuals.theme==='royal-cyan'?'selected':''}>Royal Blue & Cyan (Futuristik Kejuruan)</option>
+          \${Object.keys(THEMES).map(id => \`<option value="\${id}" \${STATE.visuals.theme===id?'selected':''}>\${THEMES[id].name}</option>\`).join('')}
         </select>
       </div>
       <div class="field"><label>Gaya Huruf Nama Siswa</label>
         <select onchange="STATE.visuals.nameFont=this.value;renderPreview()">
           <option value="serif" \${STATE.visuals.nameFont==='serif'?'selected':''}>Playfair Display (Serif Formal)</option>
           <option value="script" \${STATE.visuals.nameFont==='script'?'selected':''}>Great Vibes (Kaligrafi)</option>
+          <option value="sans" \${STATE.visuals.nameFont==='sans'?'selected':''}>Montserrat Bold (Modern Tegas)</option>
         </select>
       </div>
       <div class="card">
@@ -448,7 +499,9 @@ function uploadAsset(e, key) {
 }
 
 window.addEventListener('resize', renderPreview);
-document.fonts.ready.then(renderPreview);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(renderPreview);
+}
 renderSidebar();
 renderPreview();
 </script>
