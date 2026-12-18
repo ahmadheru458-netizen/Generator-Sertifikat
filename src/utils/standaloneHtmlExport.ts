@@ -267,7 +267,12 @@ function buildCertHtml(stu, idx) {
   const nameWeight = STATE.visuals.nameFont === 'script' ? 400 : (STATE.visuals.nameFont === 'sans' ? 800 : 700);
   const nameExtra = STATE.visuals.nameFont === 'sans' ? 'text-transform:uppercase;' : '';
 
+  const centerWatermarkHtml = STATE.visuals.showCenterLogoWatermark !== false && STATE.visuals.rightLogoDataUrl
+    ? \`<div style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;padding-top:64px;z-index:1"><img src="\${STATE.visuals.rightLogoDataUrl}" alt="" style="width:380px;height:380px;object-fit:contain;opacity:\${((STATE.visuals.centerLogoOpacity ?? 10)/100)};mix-blend-mode:multiply"/></div>\`
+    : '';
+
   return \`<div class="cert-sheet" style="width:\${paper.widthPx}px;height:\${paper.heightPx}px;background:\${t.bg};color:\${t.text}">
+    \${centerWatermarkHtml}
     \${decorSvg(STATE.visuals.theme, paper.widthPx, paper.heightPx)}
     <div class="cert-inner">
       <div>
@@ -450,6 +455,8 @@ function renderSidebar() {
         </select>
       </div>
       <div class="card">
+        <div class="field"><label><input type="checkbox" \${STATE.visuals.showCenterLogoWatermark!==false?'checked':''} onchange="STATE.visuals.showCenterLogoWatermark=this.checked;renderPreview();renderSidebar()"/> Logo SMK Transparan di Tengah</label></div>
+        \${STATE.visuals.showCenterLogoWatermark!==false ? \`<div class="field"><label>Transparansi Logo Tengah (\${STATE.visuals.centerLogoOpacity ?? 10}%)</label><input type="range" min="4" max="25" step="1" value="\${STATE.visuals.centerLogoOpacity ?? 10}" oninput="STATE.visuals.centerLogoOpacity=Number(this.value);renderPreview();this.previousElementSibling.textContent='Transparansi Logo Tengah ('+this.value+'%)'"/></div>\` : ''}
         <div class="field"><label>Unggah Logo Kiri</label><input type="file" accept="image/*" onchange="uploadAsset(event,'leftLogoDataUrl')"/></div>
         <div class="field"><label>Ukuran Logo Kiri (\${STATE.visuals.leftLogoScale||112}%)</label><input type="range" min="70" max="160" step="2" value="\${STATE.visuals.leftLogoScale||112}" oninput="STATE.visuals.leftLogoScale=Number(this.value);renderPreview();this.previousElementSibling.textContent='Ukuran Logo Kiri ('+this.value+'%)'"/></div>
         <div class="field"><label>Unggah Logo Kanan</label><input type="file" accept="image/*" onchange="uploadAsset(event,'rightLogoDataUrl')"/></div>

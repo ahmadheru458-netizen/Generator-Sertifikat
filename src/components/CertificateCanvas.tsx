@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
-import { CERTIFICATE_THEMES, PAPER_SPECS } from '../constants';
+import {
+  CERTIFICATE_THEMES,
+  DEFAULT_RIGHT_LOGO_PATH,
+  PAPER_SPECS,
+} from '../constants';
 import { InstitutionConfig, PaperSize, StudentRecord, VisualAssetsConfig } from '../types';
 import { AutoShrinkText } from './AutoShrinkText';
 import {
@@ -24,6 +28,7 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
   studentIndex = 0,
 }) => {
   const [rightLogoFailed, setRightLogoFailed] = useState(false);
+  const [centerLogoFailed, setCenterLogoFailed] = useState(false);
 
   const paper = PAPER_SPECS[paperSize] ?? PAPER_SPECS.A4;
   const theme =
@@ -66,6 +71,25 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             backgroundSize: '22px 22px',
           }}
         />
+      )}
+
+      {/* Large Transparent Center SMK Logo Watermark */}
+      {visuals.showCenterLogoWatermark !== false && !centerLogoFailed && (
+        <div
+          className="absolute inset-0 pointer-events-none flex items-center justify-center pt-[64px] z-[1]"
+          aria-hidden="true"
+        >
+          <img
+            src={visuals.rightLogoDataUrl || DEFAULT_RIGHT_LOGO_PATH}
+            alt=""
+            onError={() => setCenterLogoFailed(true)}
+            className="w-[380px] h-[380px] object-contain select-none"
+            style={{
+              opacity: (visuals.centerLogoOpacity ?? 10) / 100,
+              mixBlendMode: 'multiply',
+            }}
+          />
+        </div>
       )}
 
       {/* Vector Frame & Corner Ornaments */}

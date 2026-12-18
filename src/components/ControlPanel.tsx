@@ -1252,8 +1252,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             </div>
 
             {/* Ornamen Tambahan */}
-            <div className="pt-4 border-t border-slate-200">
-              <label className="block text-xs font-bold text-slate-900 mb-2">
+            <div className="pt-4 border-t border-slate-200 space-y-2.5">
+              <label className="block text-xs font-bold text-slate-900">
                 Elemen Ornamen Piagam
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -1279,6 +1279,46 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   />
                   Medali Prestasi
                 </label>
+              </div>
+              <div className="p-2.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2">
+                <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={visuals.showCenterLogoWatermark !== false}
+                    onChange={(e) =>
+                      onUpdateVisuals({
+                        ...visuals,
+                        showCenterLogoWatermark: e.target.checked,
+                      })
+                    }
+                    className="rounded border-slate-300 accent-slate-900"
+                  />
+                  Logo SMK Transparan di Tengah Piagam
+                </label>
+                {visuals.showCenterLogoWatermark !== false && (
+                  <div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+                      <span>Transparansi Logo Tengah</span>
+                      <span className="font-mono-tabular">
+                        {visuals.centerLogoOpacity ?? 10}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={4}
+                      max={25}
+                      step={1}
+                      value={visuals.centerLogoOpacity ?? 10}
+                      onChange={(e) =>
+                        onUpdateVisuals({
+                          ...visuals,
+                          centerLogoOpacity: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-slate-900"
+                    />
+                  </div>
+                )}
               </div>
             </div>
 

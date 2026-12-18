@@ -105,6 +105,8 @@ export const DEFAULT_VISUAL_ASSETS: VisualAssetsConfig = {
   theme: 'navy-gold',
   nameFont: 'serif',
   showWatermark: true,
+  showCenterLogoWatermark: true,
+  centerLogoOpacity: 10,
   showSeal: true,
   showLeftLogo: true,
   leftLogoDataUrl: null,

@@ -46,6 +46,8 @@ export interface VisualAssetsConfig {
   theme: ThemeId;
   nameFont: NameFontStyle;
   showWatermark: boolean;
+  showCenterLogoWatermark: boolean;
+  centerLogoOpacity: number;
   showSeal: boolean;
   showLeftLogo: boolean;
   leftLogoDataUrl: string | null;
