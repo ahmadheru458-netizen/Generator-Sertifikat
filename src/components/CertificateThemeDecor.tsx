@@ -7,7 +7,7 @@ export const DefaultLeftCrestSvg: React.FC<{ primary: string; accent: string }> 
   accent,
 }) => (
   <svg
-    viewBox="0 0 100 108"
+    viewBox="8 2 84 104"
     className="w-full h-full"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"

@@ -48,8 +48,10 @@ export interface VisualAssetsConfig {
   showSeal: boolean;
   showLeftLogo: boolean;
   leftLogoDataUrl: string | null;
+  leftLogoScale: number;
   showRightLogo: boolean;
   rightLogoDataUrl: string;
+  rightLogoScale: number;
   signatureDataUrl: string | null;
   signatureScale: number;
 }

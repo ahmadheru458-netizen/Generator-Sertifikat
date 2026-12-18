@@ -95,8 +95,8 @@ export async function exportStandaloneHtmlFile(params: {
   .cert-sheet { position: relative; overflow: hidden; user-select: none; }
   .cert-inner { position: relative; z-index: 2; width: 100%; height: 100%; padding: 48px 76px; display: flex; flex-direction: column; justify-content: space-between; }
   .kop-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 12px; }
-  .logo-box { width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-  .logo-box img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .logo-box { width: 88px; height: 88px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .logo-box img { width: 100%; height: 100%; object-fit: contain; }
   .print-root { position: fixed; left: -99999px; top: 0; visibility: hidden; pointer-events: none; }
   @media (max-width: 1024px) {
     .workspace { flex-direction: column; }
@@ -240,7 +240,7 @@ function decorSvg(themeId, w, h) {
 }
 
 function defaultLeftSvg(primary, accent) {
-  return \`<svg viewBox="0 0 100 108" style="width:100%;height:100%" fill="none">
+  return \`<svg viewBox="8 2 84 104" style="width:100%;height:100%" fill="none">
     <path d="M50 4L90 18V54C90 77 73 95 50 104C27 95 10 77 10 54V18L50 4Z" fill="\${primary}" stroke="\${accent}" stroke-width="3.5"/>
     <path d="M50 22L52.8 29.2L60.5 29.6L54.5 34.4L56.5 41.8L50 37.6L43.5 41.8L45.5 34.4L39.5 29.6L47.2 29.2L50 22Z" fill="\${accent}"/>
     <path d="M27 52C35 49 43 51 50 56C57 51 65 49 73 52V71C65 68 57 70 50 75C43 70 35 68 27 71V52Z" fill="#fff"/>
@@ -271,7 +271,7 @@ function buildCertHtml(stu, idx) {
     <div class="cert-inner">
       <div>
         <div class="kop-row" style="border-bottom:2px solid \${t.primary}">
-          <div class="logo-box">\${leftHtml}</div>
+          <div class="logo-box"><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(\${(STATE.visuals.leftLogoScale||112)/100})">\${leftHtml}</div></div>
           <div style="flex:1;text-align:center">
             <div class="font-cert" style="font-size:13px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase">\${esc(inst.kopBaris1)}</div>
             <div class="font-cert" style="font-size:13px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;margin-top:2px">\${esc(inst.kopBaris2)}</div>
@@ -279,7 +279,7 @@ function buildCertHtml(stu, idx) {
             \${inst.kopBaris4 ? \`<div class="font-cert" style="font-size:10.5px;font-weight:500;letter-spacing:0.02em;margin-top:4px">\${esc(inst.kopBaris4)}</div>\` : ''}
             \${inst.kopBaris5 ? \`<div class="font-cert" style="font-size:10px;font-weight:400;letter-spacing:0.01em;margin-top:2px;color:#475569">\${esc(inst.kopBaris5)}</div>\` : ''}
           </div>
-          <div class="logo-box">\${rightHtml}</div>
+          <div class="logo-box"><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;transform:scale(\${(STATE.visuals.rightLogoScale||100)/100})">\${rightHtml}</div></div>
         </div>
         <div style="height:2px;background:\${t.accent};margin-top:3px"></div>
       </div>
@@ -438,7 +438,9 @@ function renderSidebar() {
       </div>
       <div class="card">
         <div class="field"><label>Unggah Logo Kiri</label><input type="file" accept="image/*" onchange="uploadAsset(event,'leftLogoDataUrl')"/></div>
+        <div class="field"><label>Ukuran Logo Kiri (\${STATE.visuals.leftLogoScale||112}%)</label><input type="range" min="70" max="160" step="2" value="\${STATE.visuals.leftLogoScale||112}" oninput="STATE.visuals.leftLogoScale=Number(this.value);renderPreview();this.previousElementSibling.textContent='Ukuran Logo Kiri ('+this.value+'%)'"/></div>
         <div class="field"><label>Unggah Logo Kanan</label><input type="file" accept="image/*" onchange="uploadAsset(event,'rightLogoDataUrl')"/></div>
+        <div class="field"><label>Ukuran Logo Kanan (\${STATE.visuals.rightLogoScale||100}%)</label><input type="range" min="70" max="160" step="2" value="\${STATE.visuals.rightLogoScale||100}" oninput="STATE.visuals.rightLogoScale=Number(this.value);renderPreview();this.previousElementSibling.textContent='Ukuran Logo Kanan ('+this.value+'%)'"/></div>
         <div class="field"><label>Unggah TTD & Stempel Kepala Sekolah (PNG)</label><input type="file" accept="image/*" onchange="uploadAsset(event,'signatureDataUrl')"/></div>
       </div>\`;
   } else {

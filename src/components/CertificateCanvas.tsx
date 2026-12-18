@@ -84,20 +84,27 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             style={{ borderColor: theme.primaryColor }}
           >
             {/* Left Logo */}
-            <div className="w-[78px] h-[78px] flex items-center justify-center shrink-0">
+            <div className="w-[88px] h-[88px] flex items-center justify-center shrink-0">
               {visuals.showLeftLogo ? (
-                visuals.leftLogoDataUrl ? (
-                  <img
-                    src={visuals.leftLogoDataUrl}
-                    alt="Logo Kiri Instansi"
-                    className="max-w-full max-h-full object-contain"
-                  />
-                ) : (
-                  <DefaultLeftCrestSvg
-                    primary={theme.primaryColor}
-                    accent={theme.accentColor}
-                  />
-                )
+                <div
+                  className="w-full h-full flex items-center justify-center"
+                  style={{
+                    transform: `scale(${(visuals.leftLogoScale || 112) / 100})`,
+                  }}
+                >
+                  {visuals.leftLogoDataUrl ? (
+                    <img
+                      src={visuals.leftLogoDataUrl}
+                      alt="Logo Kiri Instansi"
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <DefaultLeftCrestSvg
+                      primary={theme.primaryColor}
+                      accent={theme.accentColor}
+                    />
+                  )}
+                </div>
               ) : null}
             </div>
 
@@ -139,21 +146,28 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             </div>
 
             {/* Right Logo (SMKN 1 Sidayu default with resilient fallback) */}
-            <div className="w-[78px] h-[78px] flex items-center justify-center shrink-0">
+            <div className="w-[88px] h-[88px] flex items-center justify-center shrink-0">
               {visuals.showRightLogo ? (
-                visuals.rightLogoDataUrl && !rightLogoFailed ? (
-                  <img
-                    src={visuals.rightLogoDataUrl}
-                    alt="Logo SMK Negeri 1 Sidayu"
-                    onError={() => setRightLogoFailed(true)}
-                    className="max-w-full max-h-full object-contain"
-                  />
-                ) : (
-                  <DefaultLeftCrestSvg
-                    primary={theme.primaryColor}
-                    accent={theme.accentColor}
-                  />
-                )
+                <div
+                  className="w-full h-full flex items-center justify-center"
+                  style={{
+                    transform: `scale(${(visuals.rightLogoScale || 100) / 100})`,
+                  }}
+                >
+                  {visuals.rightLogoDataUrl && !rightLogoFailed ? (
+                    <img
+                      src={visuals.rightLogoDataUrl}
+                      alt="Logo SMK Negeri 1 Sidayu"
+                      onError={() => setRightLogoFailed(true)}
+                      className="w-full h-full object-contain"
+                    />
+                  ) : (
+                    <DefaultLeftCrestSvg
+                      primary={theme.primaryColor}
+                      accent={theme.accentColor}
+                    />
+                  )}
+                </div>
               ) : null}
             </div>
           </div>

@@ -65,8 +65,10 @@ export const DEFAULT_VISUAL_ASSETS: VisualAssetsConfig = {
   showSeal: true,
   showLeftLogo: true,
   leftLogoDataUrl: null,
+  leftLogoScale: 112,
   showRightLogo: true,
   rightLogoDataUrl: DEFAULT_RIGHT_LOGO_PATH,
+  rightLogoScale: 100,
   signatureDataUrl: null,
   signatureScale: 100,
 };

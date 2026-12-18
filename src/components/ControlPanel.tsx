@@ -953,6 +953,30 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     </button>
                   )}
                 </div>
+                {visuals.showLeftLogo && (
+                  <div className="pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+                      <span>Ukuran Logo Kiri</span>
+                      <span className="font-mono-tabular">
+                        {visuals.leftLogoScale || 112}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={70}
+                      max={160}
+                      step={2}
+                      value={visuals.leftLogoScale || 112}
+                      onChange={(e) =>
+                        onUpdateVisuals({
+                          ...visuals,
+                          leftLogoScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-slate-900"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Logo Kanan */}
@@ -1005,6 +1029,30 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     </button>
                   )}
                 </div>
+                {visuals.showRightLogo && (
+                  <div className="pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+                      <span>Ukuran Logo Kanan</span>
+                      <span className="font-mono-tabular">
+                        {visuals.rightLogoScale || 100}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={70}
+                      max={160}
+                      step={2}
+                      value={visuals.rightLogoScale || 100}
+                      onChange={(e) =>
+                        onUpdateVisuals({
+                          ...visuals,
+                          rightLogoScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-slate-900"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* TTD & Stempel */}
