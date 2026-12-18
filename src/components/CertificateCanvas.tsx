@@ -76,11 +76,11 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
       />
 
       {/* Main Content Grid */}
-      <div className="relative z-10 w-full h-full px-[76px] py-[48px] flex flex-col justify-between">
+      <div className="relative z-10 w-full h-full px-[76px] py-[42px] flex flex-col justify-between">
         {/* TOP: KOP SURAT + LOGOS */}
         <header className="w-full">
           <div
-            className="flex items-center justify-between gap-6 pb-3.5 border-b-2"
+            className="flex items-center justify-between gap-6 pb-2.5 border-b-2"
             style={{ borderColor: theme.primaryColor }}
           >
             {/* Left Logo */}
@@ -116,11 +116,26 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
                 {institution.kopBaris2 || 'DINAS PENDIDIKAN'}
               </p>
               <h2
-                className="font-cert-sans text-[23px] font-extrabold tracking-[0.12em] uppercase mt-1"
+                className="font-cert-sans text-[22px] font-extrabold tracking-[0.12em] uppercase mt-0.5"
                 style={{ color: theme.primaryColor }}
               >
                 {institution.namaSekolah || 'SMK NEGERI 1 SIDAYU'}
               </h2>
+              {institution.kopBaris4 && (
+                <p
+                  className="font-cert-sans text-[10.5px] font-medium tracking-[0.02em] mt-1"
+                  style={{ color: theme.textColor }}
+                >
+                  {institution.kopBaris4}
+                </p>
+              )}
+              {institution.kopBaris5 && (
+                <p
+                  className="font-cert-sans text-[10px] font-normal tracking-[0.01em] mt-0.5 text-slate-600"
+                >
+                  {institution.kopBaris5}
+                </p>
+              )}
             </div>
 
             {/* Right Logo (SMKN 1 Sidayu default with resilient fallback) */}
@@ -221,7 +236,7 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
 
           <p className="font-cert-sans text-[14px] leading-relaxed text-slate-700 max-w-[740px] text-balance mt-1">
             {institution.keteranganKegiatan ||
-              'Atas prestasinya dalam Penilaian Akhir Semester / Tahun Ajaran 2026/2027'}
+              'Atas capaian prestasi akademik terbaik yang diraih pada Penilaian Akhir Semester Ganjil Tahun Ajaran 2026/2027.'}
           </p>
         </main>
 
@@ -277,7 +292,7 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
               {institution.pangkatGolongan || 'Pembina Utama Muda, IV/c'}
             </p>
             <p className="text-[11.5px] text-slate-700 font-medium">
-              NIP. {institution.nip || '19720831 199702 2 004'}
+              NIP {institution.nip || '19720831 199702 2 004'}
             </p>
           </div>
         </footer>

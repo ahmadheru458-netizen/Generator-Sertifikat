@@ -275,7 +275,9 @@ function buildCertHtml(stu, idx) {
           <div style="flex:1;text-align:center">
             <div class="font-cert" style="font-size:13px;font-weight:600;letter-spacing:0.18em;text-transform:uppercase">\${esc(inst.kopBaris1)}</div>
             <div class="font-cert" style="font-size:13px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;margin-top:2px">\${esc(inst.kopBaris2)}</div>
-            <div class="font-cert" style="font-size:23px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;margin-top:4px;color:\${t.primary}">\${esc(inst.namaSekolah)}</div>
+            <div class="font-cert" style="font-size:22px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;margin-top:2px;color:\${t.primary}">\${esc(inst.namaSekolah)}</div>
+            \${inst.kopBaris4 ? \`<div class="font-cert" style="font-size:10.5px;font-weight:500;letter-spacing:0.02em;margin-top:4px">\${esc(inst.kopBaris4)}</div>\` : ''}
+            \${inst.kopBaris5 ? \`<div class="font-cert" style="font-size:10px;font-weight:400;letter-spacing:0.01em;margin-top:2px;color:#475569">\${esc(inst.kopBaris5)}</div>\` : ''}
           </div>
           <div class="logo-box">\${rightHtml}</div>
         </div>
@@ -306,7 +308,7 @@ function buildCertHtml(stu, idx) {
           <div style="height:68px;display:flex;align-items:center;margin:4px 0">\${sigHtml}</div>
           <div style="font-weight:700;text-decoration:underline;color:\${t.primary}">\${esc(inst.namaKepsek)}</div>
           <div style="font-size:11.5px;margin-top:2px">\${esc(inst.pangkatGolongan)}</div>
-          <div style="font-size:11.5px;font-weight:500">NIP. \${esc(inst.nip)}</div>
+          <div style="font-size:11.5px;font-weight:500">NIP \${esc(inst.nip)}</div>
         </div>
       </div>
     </div>
@@ -389,7 +391,9 @@ function renderSidebar() {
     body.innerHTML = \`
       <div class="field"><label>Baris Kop 1</label><input value="\${esc(inst.kopBaris1)}" oninput="STATE.institution.kopBaris1=this.value;renderPreview()"/></div>
       <div class="field"><label>Baris Kop 2</label><input value="\${esc(inst.kopBaris2)}" oninput="STATE.institution.kopBaris2=this.value;renderPreview()"/></div>
-      <div class="field"><label>Nama Sekolah</label><input value="\${esc(inst.namaSekolah)}" oninput="STATE.institution.namaSekolah=this.value;renderPreview()"/></div>
+      <div class="field"><label>Nama Sekolah (Baris Kop 3)</label><input value="\${esc(inst.namaSekolah)}" oninput="STATE.institution.namaSekolah=this.value;renderPreview()"/></div>
+      <div class="field"><label>Baris Kop 4 (Alamat)</label><input value="\${esc(inst.kopBaris4)}" oninput="STATE.institution.kopBaris4=this.value;renderPreview()"/></div>
+      <div class="field"><label>Baris Kop 5 (Telp, Laman & Pos-el)</label><input value="\${esc(inst.kopBaris5)}" oninput="STATE.institution.kopBaris5=this.value;renderPreview()"/></div>
       <div class="grid2">
         <div class="field"><label>Judul Piagam</label><input value="\${esc(inst.judulPiagam)}" oninput="STATE.institution.judulPiagam=this.value;renderPreview()"/></div>
         <div class="field"><label>Nomor Surat</label><input class="font-mono" value="\${esc(inst.nomorSurat)}" oninput="STATE.institution.nomorSurat=this.value;renderPreview()"/></div>

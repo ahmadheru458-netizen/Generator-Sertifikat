@@ -14,6 +14,9 @@ export const DEFAULT_INSTITUTION: InstitutionConfig = {
   kopBaris1: 'PEMERINTAH PROVINSI JAWA TIMUR',
   kopBaris2: 'DINAS PENDIDIKAN',
   namaSekolah: 'SMK NEGERI 1 SIDAYU',
+  kopBaris4: 'Jalan Raya Wadeng Kec. Sidayu Kab. Gresik Jawa Timur 61153',
+  kopBaris5:
+    'Telp. 08113199901, Laman: www.smkn1sidayu.sch.id, Pos-el : smkn1sidayugresik@gmail.com',
   judulPiagam: 'PIAGAM PENGHARGAAN',
   nomorSurat: '421.5/ ... /101.6.24/2026',
   namaKepsek: 'Arni Sulistyowati, S.Pd., M.Pd.',
@@ -21,7 +24,7 @@ export const DEFAULT_INSTITUTION: InstitutionConfig = {
   nip: '19720831 199702 2 004',
   tempatTanggal: 'Gresik, 18 Desember 2026',
   keteranganKegiatan:
-    'Atas prestasinya dalam Penilaian Akhir Semester / Tahun Ajaran 2026/2027',
+    'Atas capaian prestasi akademik terbaik yang diraih pada Penilaian Akhir Semester Ganjil Tahun Ajaran 2026/2027.',
 };
 
 export const SAMPLE_STUDENTS: StudentRecord[] = [

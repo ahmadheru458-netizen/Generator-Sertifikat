@@ -36,8 +36,15 @@ function loadInitialState(): PersistedState {
       const parsed = JSON.parse(raw) as Partial<PersistedState>;
       const validPaper =
         parsed.printConfig?.paperSize === 'F4' ? 'F4' : 'A4';
+      const mergedInst = { ...DEFAULT_INSTITUTION, ...(parsed.institution || {}) };
+      if (
+        mergedInst.keteranganKegiatan ===
+        'Atas prestasinya dalam Penilaian Akhir Semester / Tahun Ajaran 2026/2027'
+      ) {
+        mergedInst.keteranganKegiatan = DEFAULT_INSTITUTION.keteranganKegiatan;
+      }
       return {
-        institution: { ...DEFAULT_INSTITUTION, ...(parsed.institution || {}) },
+        institution: mergedInst,
         students:
           Array.isArray(parsed.students) && parsed.students.length > 0
             ? parsed.students

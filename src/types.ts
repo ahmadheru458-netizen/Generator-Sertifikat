@@ -22,6 +22,8 @@ export interface InstitutionConfig {
   kopBaris1: string;
   kopBaris2: string;
   namaSekolah: string;
+  kopBaris4: string;
+  kopBaris5: string;
   judulPiagam: string;
   nomorSurat: string;
   namaKepsek: string;

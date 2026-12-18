@@ -282,13 +282,37 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Nama Sekolah
+                  Nama Sekolah (Baris Kop 3)
                 </label>
                 <input
                   type="text"
                   value={institution.namaSekolah}
                   onChange={(e) => handleField('namaSekolah', e.target.value)}
                   className="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Baris Kop 4 (Alamat Sekolah)
+                </label>
+                <input
+                  type="text"
+                  value={institution.kopBaris4}
+                  onChange={(e) => handleField('kopBaris4', e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Baris Kop 5 (Telp, Laman & Pos-el)
+                </label>
+                <input
+                  type="text"
+                  value={institution.kopBaris5}
+                  onChange={(e) => handleField('kopBaris5', e.target.value)}
+                  className="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
                 />
               </div>
 
