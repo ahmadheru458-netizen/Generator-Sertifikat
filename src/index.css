@@ -59,7 +59,11 @@
 }
 
 @media print {
-  * {
+  *,
+  *::before,
+  *::after,
+  svg,
+  svg * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
     color-adjust: exact !important;
@@ -73,6 +77,7 @@
     width: auto !important;
     height: auto !important;
     overflow: visible !important;
+    color-scheme: light !important;
   }
 
   .no-print {
@@ -94,7 +99,6 @@
     position: relative;
     overflow: hidden;
     box-sizing: border-box;
-    background: #ffffff;
     page-break-inside: avoid;
     break-inside: avoid;
     page-break-after: always;

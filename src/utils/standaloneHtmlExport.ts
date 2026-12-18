@@ -103,11 +103,11 @@ export async function exportStandaloneHtmlFile(params: {
     .sidebar { width: 100%; height: auto; border-right: 0; border-bottom: 1px solid #e2e8f0; }
   }
   @media print {
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    *, *::before, *::after, svg, svg * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+    html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; color-scheme: light !important; }
     .no-print { display: none !important; }
-    .print-root { position: static !important; left: auto !important; visibility: visible !important; display: block !important; }
-    .print-page { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; page-break-after: always; break-after: page; background: #fff; }
+    .print-root { position: static !important; left: auto !important; visibility: visible !important; opacity: 1 !important; display: block !important; }
+    .print-page { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; page-break-inside: avoid; break-inside: avoid; page-break-after: always; break-after: page; }
     .print-page:last-child { page-break-after: auto; break-after: auto; }
   }
 </style>
@@ -161,42 +161,59 @@ const THEMES = {
   'batik-nusantara': { name: 'Batik Sogan Nusantara', primary: '#4A2C18', accent: '#C8963E', bg: '#FDF9F0', text: '#2D1A0E' },
   'obsidian-platinum': { name: 'Obsidian & Platinum', primary: '#111827', accent: '#64748B', bg: '#FFFFFF', text: '#111827' },
   'teal-amber': { name: 'Toska & Amber Vokasi', primary: '#0F4C5C', accent: '#D97706', bg: '#F9FCFC', text: '#0D333E' },
-  'indigo-rose': { name: 'Indigo & Rose Gold', primary: '#2E1A47', accent: '#C97B63', bg: '#FFFCFA', text: '#231438' }
+  'indigo-rose': { name: 'Indigo & Rose Gold', primary: '#2E1A47', accent: '#C97B63', bg: '#FFFCFA', text: '#231438' },
+  'crimson-silver': { name: 'Merah Garuda & Perak', primary: '#8B1520', accent: '#94A3B8', bg: '#FFFDFD', text: '#2B1114' },
+  'forest-bronze': { name: 'Hijau Rimba & Perunggu', primary: '#1B4332', accent: '#B07D3B', bg: '#FBFBF6', text: '#132A20' },
+  'sapphire-gold': { name: 'Safir & Emas Guilloche', primary: '#102A5C', accent: '#D4A843', bg: '#FCFDFF', text: '#0F2242' },
+  'slate-copper': { name: 'Arang & Tembaga Modern', primary: '#1E293B', accent: '#C26D3D', bg: '#FCFCFD', text: '#0F172A' }
 };
 
+let svgUidSeq = 0;
 function esc(str) {
   return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
 function decorSvg(themeId, w, h) {
+  const uid = 's' + (++svgUidSeq);
   if (themeId === 'emerald-gold') {
+    const gid = 'eg-' + uid;
     return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <defs><linearGradient id="\${gid}" x1="0%" y1="0%" x2="100%" y2="0%"><stop offset="0%" stop-color="#B88B2E"/><stop offset="50%" stop-color="#E6C36B"/><stop offset="100%" stop-color="#B88B2E"/></linearGradient></defs>
       <rect x="16" y="16" width="\${w-32}" height="\${h-32}" fill="none" stroke="#0C3B2E" stroke-width="10"/>
-      <rect x="26" y="26" width="\${w-52}" height="\${h-52}" fill="none" stroke="#D4AF37" stroke-width="2.4"/>
+      <rect x="26" y="26" width="\${w-52}" height="\${h-52}" fill="none" stroke="url(#\${gid})" stroke-width="2.4"/>
       <rect x="33" y="33" width="\${w-66}" height="\${h-66}" fill="none" stroke="#0C3B2E" stroke-width="1.2" stroke-dasharray="6 3" stroke-opacity="0.55"/>
+      <circle cx="36" cy="36" r="18" fill="#0C3B2E" stroke="#E6C36B" stroke-width="2"/><circle cx="36" cy="36" r="10" fill="#E6C36B"/>
+      <circle cx="\${w-36}" cy="36" r="18" fill="#0C3B2E" stroke="#E6C36B" stroke-width="2"/><circle cx="\${w-36}" cy="36" r="10" fill="#E6C36B"/>
+      <circle cx="36" cy="\${h-36}" r="18" fill="#0C3B2E" stroke="#E6C36B" stroke-width="2"/><circle cx="36" cy="\${h-36}" r="10" fill="#E6C36B"/>
+      <circle cx="\${w-36}" cy="\${h-36}" r="18" fill="#0C3B2E" stroke="#E6C36B" stroke-width="2"/><circle cx="\${w-36}" cy="\${h-36}" r="10" fill="#E6C36B"/>
     </svg>\`;
   }
   if (themeId === 'royal-cyan') {
     return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
       <rect x="20" y="20" width="\${w-40}" height="\${h-40}" fill="none" stroke="#153B8B" stroke-width="3"/>
+      <rect x="29" y="29" width="\${w-58}" height="\${h-58}" fill="none" stroke="#0284C7" stroke-width="1" stroke-opacity="0.55"/>
       <polygon points="0,0 210,0 135,44 0,44" fill="#153B8B"/>
       <polygon points="0,44 135,44 108,58 0,58" fill="#06B6D4"/>
+      <polygon points="\${w},0 \${w-140},0 \${w-90},26 \${w},26" fill="#0284C7"/>
       <polygon points="\${w},\${h} \${w-240},\${h} \${w-165},\${h-44} \${w},\${h-44}" fill="#153B8B"/>
       <polygon points="\${w},\${h-44} \${w-165},\${h-44} \${w-135},\${h-58} \${w},\${h-58}" fill="#06B6D4"/>
+      <polygon points="0,\${h} 135,\${h} 95,\${h-24} 0,\${h-24}" fill="#0284C7"/>
     </svg>\`;
   }
   if (themeId === 'maroon-gold') {
     return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
       <rect x="14" y="14" width="\${w-28}" height="\${h-28}" fill="none" stroke="#6B1422" stroke-width="10"/>
       <rect x="25" y="25" width="\${w-50}" height="\${h-50}" fill="none" stroke="#D4A843" stroke-width="2.5"/>
+      <rect x="33" y="33" width="\${w-66}" height="\${h-66}" fill="none" stroke="#6B1422" stroke-width="1.2"/>
       <rect x="\${w/2-90}" y="16" width="180" height="7" fill="#D4A843"/>
       <rect x="\${w/2-90}" y="\${h-23}" width="180" height="7" fill="#D4A843"/>
     </svg>\`;
   }
   if (themeId === 'batik-nusantara') {
+    const pid = 'kw-' + uid;
     return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
-      <defs><pattern id="kw" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#4A2C18"/><circle cx="14" cy="0" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="14" cy="28" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="0" cy="14" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="28" cy="14" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/></pattern></defs>
-      <rect x="10" y="10" width="\${w-20}" height="\${h-20}" fill="none" stroke="url(#kw)" stroke-width="18"/>
+      <defs><pattern id="\${pid}" width="28" height="28" patternUnits="userSpaceOnUse"><rect width="28" height="28" fill="#4A2C18"/><circle cx="14" cy="0" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="14" cy="28" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="0" cy="14" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="28" cy="14" r="9" fill="none" stroke="#C8963E" stroke-width="1.2" stroke-opacity="0.55"/><circle cx="14" cy="14" r="2.2" fill="#E6C27A"/></pattern></defs>
+      <rect x="10" y="10" width="\${w-20}" height="\${h-20}" fill="none" stroke="url(#\${pid})" stroke-width="18"/>
       <rect x="22" y="22" width="\${w-44}" height="\${h-44}" fill="none" stroke="#C8963E" stroke-width="2.5"/>
     </svg>\`;
   }
@@ -230,13 +247,64 @@ function decorSvg(themeId, w, h) {
       <path d="M\${w-18} \${h-76}C\${w-48} \${h-76} \${w-76} \${h-48} \${w-76} \${h-18}" stroke="#C97B63" stroke-width="3" fill="none"/>
     </svg>\`;
   }
+  if (themeId === 'crimson-silver') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="12" y="12" width="\${w-24}" height="\${h-24}" fill="none" stroke="#8B1520" stroke-width="12"/>
+      <rect x="23" y="23" width="\${w-46}" height="\${h-46}" fill="none" stroke="#CBD5E1" stroke-width="2.8"/>
+      <rect x="32" y="32" width="\${w-64}" height="\${h-64}" fill="none" stroke="#8B1520" stroke-width="1.2" stroke-opacity="0.65"/>
+      <polygon points="12,12 98,12 80,30 30,30 30,80 12,98" fill="#8B1520"/>
+      <polygon points="\${w-12},12 \${w-98},12 \${w-80},30 \${w-30},30 \${w-30},80 \${w-12},98" fill="#8B1520"/>
+      <polygon points="12,\${h-12} 98,\${h-12} 80,\${h-30} 30,\${h-30} 30,\${h-80} 12,\${h-98}" fill="#8B1520"/>
+      <polygon points="\${w-12},\${h-12} \${w-98},\${h-12} \${w-80},\${h-30} \${w-30},\${h-30} \${w-30},\${h-80} \${w-12},\${h-98}" fill="#8B1520"/>
+      <polygon points="\${w/2},14 \${w/2+26},24 \${w/2},34 \${w/2-26},24" fill="#8B1520" stroke="#E2E8F0" stroke-width="1.6"/>
+      <polygon points="\${w/2},\${h-14} \${w/2+26},\${h-24} \${w/2},\${h-34} \${w/2-26},\${h-24}" fill="#8B1520" stroke="#E2E8F0" stroke-width="1.6"/>
+    </svg>\`;
+  }
+  if (themeId === 'forest-bronze') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="16" y="16" width="\${w-32}" height="\${h-32}" fill="none" stroke="#1B4332" stroke-width="8"/>
+      <rect x="25" y="25" width="\${w-50}" height="\${h-50}" fill="none" stroke="#D6A962" stroke-width="2.6"/>
+      <rect x="34" y="34" width="\${w-68}" height="\${h-68}" fill="none" stroke="#1B4332" stroke-width="1.2" stroke-dasharray="8 4" stroke-opacity="0.6"/>
+      <rect x="16" y="16" width="46" height="46" fill="#1B4332" stroke="#D6A962" stroke-width="2.2"/>
+      <rect x="\${w-62}" y="16" width="46" height="46" fill="#1B4332" stroke="#D6A962" stroke-width="2.2"/>
+      <rect x="16" y="\${h-62}" width="46" height="46" fill="#1B4332" stroke="#D6A962" stroke-width="2.2"/>
+      <rect x="\${w-62}" y="\${h-62}" width="46" height="46" fill="#1B4332" stroke="#D6A962" stroke-width="2.2"/>
+    </svg>\`;
+  }
+  if (themeId === 'sapphire-gold') {
+    const pid = 'sg-' + uid;
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <defs><pattern id="\${pid}" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="#102A5C"/><path d="M0 12 Q6 2 12 12 T24 12" fill="none" stroke="#D4A843" stroke-width="1.3" stroke-opacity="0.65"/><path d="M0 12 Q6 22 12 12 T24 12" fill="none" stroke="#F0D080" stroke-width="0.9" stroke-opacity="0.55"/></pattern></defs>
+      <rect x="11" y="11" width="\${w-22}" height="\${h-22}" fill="none" stroke="url(#\${pid})" stroke-width="20"/>
+      <rect x="23" y="23" width="\${w-46}" height="\${h-46}" fill="none" stroke="#D4A843" stroke-width="2.8"/>
+      <rect x="31" y="31" width="\${w-62}" height="\${h-62}" fill="none" stroke="#102A5C" stroke-width="1.4"/>
+    </svg>\`;
+  }
+  if (themeId === 'slate-copper') {
+    return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+      <rect x="18" y="18" width="\${w-36}" height="\${h-36}" fill="none" stroke="#1E293B" stroke-width="4"/>
+      <rect x="28" y="28" width="\${w-56}" height="\${h-56}" fill="none" stroke="#C26D3D" stroke-width="2"/>
+      <polygon points="0,0 165,0 120,26 26,26 26,120 0,165" fill="#1E293B"/>
+      <polygon points="0,120 26,120 26,144 0,188" fill="#C26D3D"/>
+      <polygon points="\${w},\${h} \${w-165},\${h} \${w-120},\${h-26} \${w-26},\${h-26} \${w-26},\${h-120} \${w},\${h-165}" fill="#1E293B"/>
+      <polygon points="\${w},\${h-120} \${w-26},\${h-120} \${w-26},\${h-144} \${w},\${h-188}" fill="#C26D3D"/>
+      <rect x="\${w/2-70}" y="15" width="140" height="6" fill="#C26D3D"/>
+      <rect x="\${w/2-70}" y="\${h-21}" width="140" height="6" fill="#C26D3D"/>
+    </svg>\`;
+  }
+  const ngid = 'ng-' + uid;
   return \`<svg viewBox="0 0 \${w} \${h}" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none" preserveAspectRatio="none">
+    <defs><linearGradient id="\${ngid}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#D6A954"/><stop offset="50%" stop-color="#B8862D"/><stop offset="100%" stop-color="#E4BE74"/></linearGradient></defs>
     <rect x="18" y="18" width="\${w-36}" height="\${h-36}" fill="none" stroke="#0F2347" stroke-width="6"/>
-    <rect x="27" y="27" width="\${w-54}" height="\${h-54}" fill="none" stroke="#C6973F" stroke-width="2.5"/>
+    <rect x="27" y="27" width="\${w-54}" height="\${h-54}" fill="none" stroke="url(#\${ngid})" stroke-width="2.5"/>
     <path d="M18 18H116L94 40H40V94L18 116V18Z" fill="#0F2347"/>
+    <path d="M27 27H98L87 38H38V87L27 98V27Z" fill="url(#\${ngid})"/>
     <path d="M\${w-18} 18H\${w-116}L\${w-94} 40H\${w-40}V94L\${w-18} 116V18Z" fill="#0F2347"/>
+    <path d="M\${w-27} 27H\${w-98}L\${w-87} 38H\${w-38}V87L\${w-27} 98V27Z" fill="url(#\${ngid})"/>
     <path d="M18 \${h-18}H116L94 \${h-40}H40V\${h-94}L18 \${h-116}V\${h-18}Z" fill="#0F2347"/>
+    <path d="M27 \${h-27}H98L87 \${h-38}H38V\${h-87}L27 \${h-98}V\${h-27}Z" fill="url(#\${ngid})"/>
     <path d="M\${w-18} \${h-18}H\${w-116}L\${w-94} \${h-40}H\${w-40}V\${h-94}L\${w-18} \${h-116}V\${h-18}Z" fill="#0F2347"/>
+    <path d="M\${w-27} \${h-27}H\${w-98}L\${w-87} \${h-38}H\${w-38}V\${h-87}L\${w-27} \${h-98}V\${h-27}Z" fill="url(#\${ngid})"/>
   </svg>\`;
 }
 
@@ -268,10 +336,10 @@ function buildCertHtml(stu, idx) {
   const nameExtra = STATE.visuals.nameFont === 'sans' ? 'text-transform:uppercase;' : '';
 
   const centerWatermarkHtml = STATE.visuals.showCenterLogoWatermark !== false && STATE.visuals.rightLogoDataUrl
-    ? \`<div style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;padding-top:64px;z-index:1"><img src="\${STATE.visuals.rightLogoDataUrl}" alt="" style="width:380px;height:380px;object-fit:contain;opacity:\${((STATE.visuals.centerLogoOpacity ?? 10)/100)};mix-blend-mode:multiply"/></div>\`
+    ? \`<div style="position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;padding-top:64px;z-index:1"><img src="\${STATE.visuals.rightLogoDataUrl}" alt="" style="width:380px;height:380px;object-fit:contain;opacity:\${((STATE.visuals.centerLogoOpacity ?? 10)/100)}"/></div>\`
     : '';
 
-  return \`<div class="cert-sheet" style="width:\${paper.widthPx}px;height:\${paper.heightPx}px;background:\${t.bg};color:\${t.text}">
+  return \`<div class="cert-sheet" style="width:\${paper.widthPx}px;height:\${paper.heightPx}px;background:\${t.bg};color:\${t.text};-webkit-print-color-adjust:exact;print-color-adjust:exact">
     \${centerWatermarkHtml}
     \${decorSvg(STATE.visuals.theme, paper.widthPx, paper.heightPx)}
     <div class="cert-inner">
@@ -384,11 +452,14 @@ function getPrintFilename() {
 
 function renderPrintQueue() {
   const paper = PAPERS[STATE.printConfig.paperSize] || PAPERS.A4;
+  const t = THEMES[STATE.visuals.theme] || THEMES['navy-gold'];
   document.getElementById('dynamic-page-css').textContent = \`@media print { @page { size: \${paper.widthMm}mm \${paper.heightMm}mm; margin: 0mm; } }\`;
   const items = getPrintTargets();
-  const safeScale = STATE.printConfig.marginMode === 'safe' ? Math.min((paper.widthMm - 10) / paper.widthMm, (paper.heightMm - 10) / paper.heightMm) : 1;
+  const isSafe = STATE.printConfig.marginMode === 'safe';
+  const safeScale = isSafe ? Math.min((paper.widthMm - 10) / paper.widthMm, (paper.heightMm - 10) / paper.heightMm) : 1;
   const printRoot = document.getElementById('printRoot');
-  printRoot.innerHTML = items.map(({ stu, idx }) => \`<div class="print-page" style="width:\${paper.widthMm}mm;height:\${paper.heightMm - 0.3}mm"><div style="width:\${paper.widthPx}px;height:\${paper.heightPx}px;transform:scale(\${safeScale});transform-origin:center center">\${buildCertHtml(stu, idx)}</div></div>\`).join('');
+  const innerStyle = isSafe ? \`width:\${paper.widthPx}px;height:\${paper.heightPx}px;transform:scale(\${safeScale});transform-origin:center center\` : \`width:\${paper.widthPx}px;height:\${paper.heightPx}px\`;
+  printRoot.innerHTML = items.map(({ stu, idx }) => \`<div class="print-page" style="width:\${paper.widthMm}mm;height:\${paper.heightMm - 0.15}mm;background:\${isSafe ? '#fff' : t.bg}"><div style="\${innerStyle}">\${buildCertHtml(stu, idx)}</div></div>\`).join('');
   applyAutoShrink(printRoot);
 }
 
@@ -442,7 +513,7 @@ function renderSidebar() {
       </div>\`;
   } else if (activeTab === 'desain') {
     body.innerHTML = \`
-      <div class="field"><label>Tema Vektor (8 Pilihan)</label>
+      <div class="field"><label>Tema Vektor (\${Object.keys(THEMES).length} Pilihan)</label>
         <select onchange="STATE.visuals.theme=this.value;renderPreview()">
           \${Object.keys(THEMES).map(id => \`<option value="\${id}" \${STATE.visuals.theme===id?'selected':''}>\${THEMES[id].name}</option>\`).join('')}
         </select>

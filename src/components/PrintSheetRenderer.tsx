@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { PAPER_SPECS } from '../constants';
+import { CERTIFICATE_THEMES, PAPER_SPECS } from '../constants';
 import {
   InstitutionConfig,
   PrintConfig,
@@ -24,6 +24,8 @@ export const PrintSheetRenderer: React.FC<PrintSheetRendererProps> = ({
   printConfig,
 }) => {
   const paper = PAPER_SPECS[printConfig.paperSize] ?? PAPER_SPECS.A4;
+  const theme =
+    CERTIFICATE_THEMES.find((t) => t.id === visuals.theme) ?? CERTIFICATE_THEMES[0];
 
   useEffect(() => {
     const styleId = 'dynamic-print-page-rule';
@@ -59,13 +61,13 @@ export const PrintSheetRenderer: React.FC<PrintSheetRendererProps> = ({
       .map((student, offset) => ({ student, originalIndex: start - 1 + offset }));
   })();
 
-  const safeScale =
-    printConfig.marginMode === 'safe'
-      ? Math.min(
-          (paper.widthMm - 10) / paper.widthMm,
-          (paper.heightMm - 10) / paper.heightMm
-        )
-      : 1;
+  const isSafeMargin = printConfig.marginMode === 'safe';
+  const safeScale = isSafeMargin
+    ? Math.min(
+        (paper.widthMm - 10) / paper.widthMm,
+        (paper.heightMm - 10) / paper.heightMm
+      )
+    : 1;
 
   return (
     <div className="print-only-root" aria-hidden="true">
@@ -75,15 +77,22 @@ export const PrintSheetRenderer: React.FC<PrintSheetRendererProps> = ({
           className="print-page-wrapper"
           style={{
             width: `${paper.widthMm}mm`,
-            height: `${paper.heightMm - 0.3}mm`,
+            height: `${paper.heightMm - 0.15}mm`,
+            backgroundColor: isSafeMargin ? '#ffffff' : theme.paperBg,
+            WebkitPrintColorAdjust: 'exact',
+            printColorAdjust: 'exact',
           }}
         >
           <div
             style={{
               width: `${paper.widthPx}px`,
               height: `${paper.heightPx}px`,
-              transform: `scale(${safeScale})`,
-              transformOrigin: 'center center',
+              ...(isSafeMargin
+                ? {
+                    transform: `scale(${safeScale})`,
+                    transformOrigin: 'center center',
+                  }
+                : {}),
             }}
           >
             <CertificateCanvas

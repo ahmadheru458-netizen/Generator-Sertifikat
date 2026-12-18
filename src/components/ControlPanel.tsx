@@ -124,8 +124,12 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
         } else {
           setImportFeedback('File Excel kosong atau format kolom tidak terbaca.');
         }
-      } catch {
-        setImportFeedback('Gagal membaca file .xlsx. Pastikan file tidak dikunci password.');
+      } catch (err) {
+        const msg =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Gagal membaca file .xlsx. Pastikan file tidak dikunci password.';
+        setImportFeedback(msg);
       }
       e.target.value = '';
       return;

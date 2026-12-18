@@ -42,10 +42,23 @@ function colLetter(idx: number): string {
   return s;
 }
 
+function getDosDateTime(date = new Date()): { dosTime: number; dosDate: number } {
+  const year = Math.max(1980, date.getFullYear());
+  const month = date.getMonth() + 1;
+  const day = date.getDate();
+  const hours = date.getHours();
+  const minutes = date.getMinutes();
+  const seconds = Math.floor(date.getSeconds() / 2);
+  const dosTime = (hours << 11) | (minutes << 5) | seconds;
+  const dosDate = ((year - 1980) << 9) | (month << 5) | day;
+  return { dosTime, dosDate };
+}
+
 function buildZipStore(files: { name: string; data: Uint8Array }[]): Uint8Array {
   const encoder = new TextEncoder();
   const localParts: Uint8Array[] = [];
   const centralParts: Uint8Array[] = [];
+  const { dosTime, dosDate } = getDosDateTime();
   let offset = 0;
 
   for (const file of files) {
@@ -56,11 +69,11 @@ function buildZipStore(files: { name: string; data: Uint8Array }[]): Uint8Array 
     const localHeader = new Uint8Array(30 + nameBytes.length);
     const lv = new DataView(localHeader.buffer);
     lv.setUint32(0, 0x04034b50, true); // Local file header signature
-    lv.setUint16(4, 20, true); // Version needed
+    lv.setUint16(4, 20, true); // Version needed (2.0)
     lv.setUint16(6, 0x0800, true); // UTF-8 flag
     lv.setUint16(8, 0, true); // Compression method 0 (Store)
-    lv.setUint16(10, 0, true);
-    lv.setUint16(12, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
     lv.setUint32(14, crc, true);
     lv.setUint32(18, size, true);
     lv.setUint32(22, size, true);
@@ -73,12 +86,12 @@ function buildZipStore(files: { name: string; data: Uint8Array }[]): Uint8Array 
     const centralHeader = new Uint8Array(46 + nameBytes.length);
     const cv = new DataView(centralHeader.buffer);
     cv.setUint32(0, 0x02014b50, true); // Central directory signature
-    cv.setUint16(4, 20, true);
-    cv.setUint16(6, 20, true);
-    cv.setUint16(8, 0x0800, true);
-    cv.setUint16(10, 0, true);
-    cv.setUint16(12, 0, true);
-    cv.setUint16(14, 0, true);
+    cv.setUint16(4, 20, true); // Version made by
+    cv.setUint16(6, 20, true); // Version needed
+    cv.setUint16(8, 0x0800, true); // UTF-8 flag
+    cv.setUint16(10, 0, true); // Method Store
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
     cv.setUint32(16, crc, true);
     cv.setUint32(20, size, true);
     cv.setUint32(24, size, true);
@@ -122,7 +135,7 @@ function buildZipStore(files: { name: string; data: Uint8Array }[]): Uint8Array 
   return out;
 }
 
-export function downloadExcelTemplate(): void {
+export function buildExcelTemplateBytes(): Uint8Array {
   const rows = [
     ['NAMA_SISWA', 'NISN', 'KELAS', 'KONSENTRASI_KEAHLIAN', 'PERINGKAT'],
     [
@@ -155,18 +168,45 @@ export function downloadExcelTemplate(): void {
     ],
   ];
 
+  // Build standard OOXML sharedStrings table so Excel, LibreOffice, WPS, & Google Sheets open cleanly without repair prompts
+  const stringList: string[] = [];
+  const stringIndex = new Map<string, number>();
+  const getSharedIdx = (val: string): number => {
+    const existing = stringIndex.get(val);
+    if (existing !== undefined) return existing;
+    const idx = stringList.length;
+    stringList.push(val);
+    stringIndex.set(val, idx);
+    return idx;
+  };
+
   const rowsXml = rows
     .map((cells, rIdx) => {
-      const styleId = rIdx === 0 ? '1' : '2';
       const cellsXml = cells
         .map((val, cIdx) => {
           const ref = `${colLetter(cIdx)}${rIdx + 1}`;
-          return `<c r="${ref}" t="inlineStr" s="${styleId}"><is><t>${escapeXml(val)}</t></is></c>`;
+          // Style 1: Header; Style 3: Text '@' format for NISN column (keeps leading zeros); Style 2: General data cell
+          const styleId = rIdx === 0 ? '1' : cIdx === 1 ? '3' : '2';
+          const sIdx = getSharedIdx(val);
+          return `<c r="${ref}" s="${styleId}" t="s"><v>${sIdx}</v></c>`;
         })
         .join('');
-      return `<row r="${rIdx + 1}"${rIdx === 0 ? ' ht="24" customHeight="1"' : ' ht="20" customHeight="1"'}>${cellsXml}</row>`;
+      return `<row r="${rIdx + 1}" spans="1:5"${rIdx === 0 ? ' ht="24" customHeight="1"' : ' ht="20" customHeight="1"'}>${cellsXml}</row>`;
     })
     .join('');
+
+  const totalCount = rows.reduce((sum, r) => sum + r.length, 0);
+  const sharedStringsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${totalCount}" uniqueCount="${stringList.length}">
+${stringList
+  .map((str) => {
+    const needsPreserve = /^\s|\s$|\n|\t/.test(str);
+    return `  <si><t${needsPreserve ? ' xml:space="preserve"' : ''}>${escapeXml(str)}</t></si>`;
+  })
+  .join('\n')}
+</sst>`;
+
+  const isoNow = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
 
   const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
@@ -175,36 +215,68 @@ export function downloadExcelTemplate(): void {
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
   <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  <Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
 </Types>`;
 
   const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
 </Relationships>`;
+
+  const corePropsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>Template Data Siswa - SMK Negeri 1 Sidayu</dc:title>
+  <dc:creator>SMK Negeri 1 Sidayu</dc:creator>
+  <cp:lastModifiedBy>SMK Negeri 1 Sidayu</cp:lastModifiedBy>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${isoNow}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${isoNow}</dcterms:modified>
+</cp:coreProperties>`;
+
+  const appPropsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+  <Application>Microsoft Excel</Application>
+  <Company>SMK Negeri 1 Sidayu</Company>
+  <TitlesOfParts>
+    <vt:vector size="1" baseType="lpstr">
+      <vt:lpstr>Data Siswa</vt:lpstr>
+    </vt:vector>
+  </TitlesOfParts>
+</Properties>`;
 
   const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <fileVersion appName="xl" lastEdited="7" lowestEdited="7" rupBuild="26930"/>
+  <workbookPr defaultThemeVersion="166925"/>
+  <bookViews>
+    <workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/>
+  </bookViews>
   <sheets>
     <sheet name="Data Siswa" sheetId="1" r:id="rId1"/>
   </sheets>
+  <calcPr calcId="191029"/>
 </workbook>`;
 
   const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
   <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/>
 </Relationships>`;
 
   const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
   <fonts count="2">
-    <font><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/></font>
-    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><sz val="11"/><color rgb="FF1E293B"/><name val="Calibri"/><family val="2"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/><family val="2"/></font>
   </fonts>
   <fills count="3">
     <fill><patternFill patternType="none"/></fill>
     <fill><patternFill patternType="gray125"/></fill>
-    <fill><patternFill patternType="solid"><fgColor rgb="FF0F2347"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0F2347"/><bgColor indexed="64"/></patternFill></fill>
   </fills>
   <borders count="2">
     <border><left/><right/><top/><bottom/><diagonal/></border>
@@ -216,42 +288,58 @@ export function downloadExcelTemplate(): void {
       <diagonal/>
     </border>
   </borders>
-  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-  <cellXfs count="3">
+  <cellStyleXfs count="1">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+  </cellStyleXfs>
+  <cellXfs count="4">
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
-    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center" horizontal="center"/></xf>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
     <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="49" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
   </cellXfs>
+  <cellStyles count="1">
+    <cellStyle name="Normal" xfId="0" builtinId="0"/>
+  </cellStyles>
 </styleSheet>`;
 
   const sheet1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <dimension ref="A1:E${rows.length}"/>
   <sheetViews>
-    <sheetView workbookViewId="0">
+    <sheetView tabSelected="1" workbookViewId="0">
       <pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>
+      <selection pane="bottomLeft" activeCell="A2" sqref="A2"/>
     </sheetView>
   </sheetViews>
+  <sheetFormatPr defaultRowHeight="18"/>
   <cols>
     <col min="1" max="1" width="34" customWidth="1"/>
-    <col min="2" max="2" width="16" customWidth="1"/>
+    <col min="2" max="2" width="16" style="3" customWidth="1"/>
     <col min="3" max="3" width="14" customWidth="1"/>
     <col min="4" max="4" width="34" customWidth="1"/>
     <col min="5" max="5" width="18" customWidth="1"/>
   </cols>
   <sheetData>${rowsXml}</sheetData>
+  <pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>
 </worksheet>`;
 
   const enc = new TextEncoder();
-  const zipBytes = buildZipStore([
+  return buildZipStore([
     { name: '[Content_Types].xml', data: enc.encode(contentTypesXml) },
     { name: '_rels/.rels', data: enc.encode(rootRelsXml) },
+    { name: 'docProps/core.xml', data: enc.encode(corePropsXml) },
+    { name: 'docProps/app.xml', data: enc.encode(appPropsXml) },
     { name: 'xl/workbook.xml', data: enc.encode(workbookXml) },
     { name: 'xl/_rels/workbook.xml.rels', data: enc.encode(workbookRelsXml) },
     { name: 'xl/styles.xml', data: enc.encode(stylesXml) },
+    { name: 'xl/sharedStrings.xml', data: enc.encode(sharedStringsXml) },
     { name: 'xl/worksheets/sheet1.xml', data: enc.encode(sheet1Xml) },
   ]);
+}
 
-  const blob = new Blob([zipBytes.buffer as ArrayBuffer], {
+export function downloadExcelTemplate(): void {
+  const zipBytes = buildExcelTemplateBytes();
+  const blob = new Blob([zipBytes.slice().buffer as ArrayBuffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
   const url = URL.createObjectURL(blob);
@@ -264,20 +352,51 @@ export function downloadExcelTemplate(): void {
   URL.revokeObjectURL(url);
 }
 
-// --- Lightweight pure-browser .xlsx reader ---
+// --- Pure-browser .xlsx reader (supports real Excel/Sheets DEFLATE & Store ZIPs) ---
 async function inflateRaw(compressed: Uint8Array): Promise<Uint8Array> {
   if (typeof DecompressionStream === 'undefined') {
-    throw new Error('Browser tidak mendukung DecompressionStream untuk membaca .xlsx terkompresi.');
+    throw new Error(
+      'Browser ini belum mendukung pembacaan .xlsx terkompresi. Gunakan file CSV atau tempel langsung dari Excel.'
+    );
   }
-  const stream = new Blob([compressed.buffer as ArrayBuffer]).stream().pipeThrough(
+  // Always copy slice into an exact-sized Uint8Array so Blob does NOT read the whole ZIP parent buffer!
+  const exact = new Uint8Array(compressed.byteLength);
+  exact.set(compressed);
+  const stream = new Blob([exact]).stream().pipeThrough(
     new DecompressionStream('deflate-raw')
   );
   const buf = await new Response(stream).arrayBuffer();
   return new Uint8Array(buf);
 }
 
+function isOle2EncryptedWorkbook(bytes: Uint8Array): boolean {
+  // CFB/OLE2 header: D0 CF 11 E0 A1 B1 1A E1 (used by legacy .xls AND password-encrypted .xlsx)
+  return (
+    bytes.length >= 8 &&
+    bytes[0] === 0xd0 &&
+    bytes[1] === 0xcf &&
+    bytes[2] === 0x11 &&
+    bytes[3] === 0xe0 &&
+    bytes[4] === 0xa1 &&
+    bytes[5] === 0xb1 &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0xe1
+  );
+}
+
+function normalizeZipPath(name: string): string {
+  return name.replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
 async function readZipEntries(buffer: ArrayBuffer): Promise<Map<string, string>> {
   const bytes = new Uint8Array(buffer);
+
+  if (isOle2EncryptedWorkbook(bytes)) {
+    throw new Error(
+      'File Excel ini terkunci password atau berformat .xls lama. Buka di Excel, hapus password proteksi, lalu simpan ulang sebagai Excel Workbook (.xlsx).'
+    );
+  }
+
   const view = new DataView(buffer);
   const decoder = new TextDecoder('utf-8');
   const entries = new Map<string, string>();
@@ -291,32 +410,47 @@ async function readZipEntries(buffer: ArrayBuffer): Promise<Map<string, string>>
     }
   }
   if (eocdOffset === -1) {
-    throw new Error('Format file .xlsx tidak valid.');
+    throw new Error(
+      'Format file .xlsx tidak dikenali. Pastikan file disimpan sebagai Excel Workbook (.xlsx) atau gunakan format CSV.'
+    );
   }
 
   const totalEntries = view.getUint16(eocdOffset + 10, true);
   let cdOffset = view.getUint32(eocdOffset + 16, true);
 
   for (let i = 0; i < totalEntries; i++) {
-    if (view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) {
+      break;
+    }
+    const gpFlag = view.getUint16(cdOffset + 8, true);
     const method = view.getUint16(cdOffset + 10, true);
     const compSize = view.getUint32(cdOffset + 20, true);
     const nameLen = view.getUint16(cdOffset + 28, true);
     const extraLen = view.getUint16(cdOffset + 30, true);
     const commentLen = view.getUint16(cdOffset + 32, true);
     const localOffset = view.getUint32(cdOffset + 42, true);
-    const name = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    const rawName = decoder.decode(bytes.subarray(cdOffset + 46, cdOffset + 46 + nameLen));
+    const name = normalizeZipPath(rawName);
 
     cdOffset += 46 + nameLen + extraLen + commentLen;
 
-    if (
+    const needed =
       name === 'xl/sharedStrings.xml' ||
-      name.startsWith('xl/worksheets/sheet')
-    ) {
+      name === 'xl/workbook.xml' ||
+      name === 'xl/_rels/workbook.xml.rels' ||
+      name.startsWith('xl/worksheets/');
+
+    if (needed && localOffset + 30 <= bytes.length) {
+      if ((gpFlag & 0x01) !== 0) {
+        throw new Error(
+          'Arsip .xlsx dienkripsi dengan password. Hapus proteksi password di Excel lalu simpan ulang.'
+        );
+      }
       const localNameLen = view.getUint16(localOffset + 26, true);
       const localExtraLen = view.getUint16(localOffset + 28, true);
       const dataStart = localOffset + 30 + localNameLen + localExtraLen;
-      const rawSlice = bytes.subarray(dataStart, dataStart + compSize);
+      const dataEnd = Math.min(bytes.length, dataStart + compSize);
+      const rawSlice = bytes.slice(dataStart, dataEnd);
       const unpacked =
         method === 0 ? rawSlice : method === 8 ? await inflateRaw(rawSlice) : null;
       if (unpacked) {
@@ -328,6 +462,45 @@ async function readZipEntries(buffer: ArrayBuffer): Promise<Map<string, string>>
   return entries;
 }
 
+function resolveFirstSheetXml(
+  entries: Map<string, string>,
+  parser: DOMParser
+): string | null {
+  const wbXml = entries.get('xl/workbook.xml');
+  const relsXml = entries.get('xl/_rels/workbook.xml.rels');
+
+  if (wbXml && relsXml) {
+    const wbDoc = parser.parseFromString(wbXml, 'application/xml');
+    const relsDoc = parser.parseFromString(relsXml, 'application/xml');
+    const firstSheet = wbDoc.getElementsByTagName('sheet')[0];
+    const rId =
+      firstSheet?.getAttribute('r:id') ||
+      firstSheet?.getAttributeNS(
+        'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+        'id'
+      );
+    if (rId) {
+      const relNodes = Array.from(relsDoc.getElementsByTagName('Relationship'));
+      const matched = relNodes.find((n) => n.getAttribute('Id') === rId);
+      const target = matched?.getAttribute('Target');
+      if (target) {
+        const cleaned = normalizeZipPath(target);
+        const fullPath = cleaned.startsWith('xl/') ? cleaned : `xl/${cleaned}`;
+        const hit = entries.get(fullPath);
+        if (hit) return hit;
+      }
+    }
+  }
+
+  return (
+    entries.get('xl/worksheets/sheet1.xml') ??
+    Array.from(entries.entries()).find(
+      ([k]) => k.startsWith('xl/worksheets/') && k.endsWith('.xml')
+    )?.[1] ??
+    null
+  );
+}
+
 function colIndexFromRef(ref: string): number {
   const letters = ref.replace(/[0-9]/g, '').toUpperCase();
   let col = 0;
@@ -337,8 +510,26 @@ function colIndexFromRef(ref: string): number {
   return Math.max(0, col - 1);
 }
 
+function extractSharedString(si: Element): string {
+  // Ignore phonetic ruby guides (<rPh>) so Japanese/annotated strings don't corrupt names
+  const parts: string[] = [];
+  for (const child of Array.from(si.children)) {
+    if (child.localName === 't') {
+      parts.push(child.textContent || '');
+    } else if (child.localName === 'r') {
+      const tNodes = Array.from(child.children).filter((c) => c.localName === 't');
+      for (const t of tNodes) parts.push(t.textContent || '');
+    }
+  }
+  return parts.join('');
+}
+
 export async function parseXlsxFile(file: File): Promise<StudentRecord[]> {
   const buffer = await file.arrayBuffer();
+  return parseXlsxBuffer(buffer);
+}
+
+export async function parseXlsxBuffer(buffer: ArrayBuffer): Promise<StudentRecord[]> {
   const entries = await readZipEntries(buffer);
   const parser = new DOMParser();
 
@@ -348,15 +539,11 @@ export async function parseXlsxFile(file: File): Promise<StudentRecord[]> {
     const doc = parser.parseFromString(ssXml, 'application/xml');
     const siNodes = Array.from(doc.getElementsByTagName('si'));
     for (const si of siNodes) {
-      const tNodes = Array.from(si.getElementsByTagName('t'));
-      sharedStrings.push(tNodes.map((t) => t.textContent || '').join(''));
+      sharedStrings.push(extractSharedString(si));
     }
   }
 
-  const sheetXml =
-    entries.get('xl/worksheets/sheet1.xml') ??
-    Array.from(entries.entries()).find(([k]) => k.startsWith('xl/worksheets/sheet'))?.[1];
-
+  const sheetXml = resolveFirstSheetXml(entries, parser);
   if (!sheetXml) return [];
 
   const sheetDoc = parser.parseFromString(sheetXml, 'application/xml');
@@ -380,6 +567,9 @@ export async function parseXlsxFile(file: File): Promise<StudentRecord[]> {
       } else if (type === 'inlineStr') {
         const tNodes = Array.from(cell.getElementsByTagName('t'));
         val = tNodes.map((t) => t.textContent || '').join('');
+      } else if (type === 'str') {
+        const vNode = cell.getElementsByTagName('v')[0];
+        val = vNode?.textContent ?? '';
       } else {
         const vNode = cell.getElementsByTagName('v')[0];
         val = vNode?.textContent ?? '';

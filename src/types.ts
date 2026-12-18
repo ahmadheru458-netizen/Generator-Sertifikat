@@ -6,7 +6,11 @@ export type ThemeId =
   | 'batik-nusantara'
   | 'obsidian-platinum'
   | 'teal-amber'
-  | 'indigo-rose';
+  | 'indigo-rose'
+  | 'crimson-silver'
+  | 'forest-bronze'
+  | 'sapphire-gold'
+  | 'slate-copper';
 
 export type PaperSize = 'A4' | 'F4';
 

@@ -60,6 +60,8 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
         height: `${paper.heightPx}px`,
         backgroundColor: theme.paperBg,
         color: theme.textColor,
+        WebkitPrintColorAdjust: 'exact',
+        printColorAdjust: 'exact',
       }}
     >
       {/* Optional subtle guilloche dot texture */}
@@ -86,7 +88,6 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             className="w-[380px] h-[380px] object-contain select-none"
             style={{
               opacity: (visuals.centerLogoOpacity ?? 10) / 100,
-              mixBlendMode: 'multiply',
             }}
           />
         </div>
@@ -265,11 +266,17 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
 
           <div className="mt-3.5 mb-2.5 flex items-center justify-center">
             <div
-              className="px-10 py-2 relative flex items-center justify-center shadow-sm"
+              className="px-10 py-2 relative flex items-center justify-center shadow-sm print:shadow-none"
               style={{
-                background: badgeBg,
+                backgroundColor: theme.primaryColor,
+                backgroundImage: badgeBg,
                 border: `1.5px solid ${theme.accentColor}`,
-                borderRadius: visuals.theme === 'royal-cyan' || visuals.theme === 'teal-amber' ? '4px' : '2px',
+                borderRadius:
+                  visuals.theme === 'royal-cyan' ||
+                  visuals.theme === 'teal-amber' ||
+                  visuals.theme === 'slate-copper'
+                    ? '4px'
+                    : '2px',
               }}
             >
               <span className="font-cert-sans text-[15px] font-bold tracking-[0.16em] uppercase text-white">
