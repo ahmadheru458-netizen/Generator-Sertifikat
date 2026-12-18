@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  buildPrintFilename,
   CERTIFICATE_THEMES,
   DEFAULT_RIGHT_LOGO_PATH,
   PAPER_SPECS,
@@ -77,17 +78,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
 
   const [bulkMode, setBulkMode] = useState<'grid' | 'paste'>('grid');
   const [gridRows, setGridRows] = useState<
-    { namaSiswa: string; kelas: string; konsentrasiKeahlian: string; peringkat: string }[]
+    {
+      namaSiswa: string;
+      nisn: string;
+      kelas: string;
+      konsentrasiKeahlian: string;
+      peringkat: string;
+    }[]
   >([
-    { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 1' },
-    { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 2' },
-    { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 3' },
+    { namaSiswa: '', nisn: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 1' },
+    { namaSiswa: '', nisn: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 2' },
+    { namaSiswa: '', nisn: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 3' },
   ]);
   const [pasteText, setPasteText] = useState('');
   const [importFeedback, setImportFeedback] = useState<string | null>(null);
   const [copiedHeader, setCopiedHeader] = useState(false);
   const [newStudent, setNewStudent] = useState({
     namaSiswa: '',
+    nisn: '',
     kelas: '',
     konsentrasiKeahlian: '',
     peringkat: 'PERINGKAT 1',
@@ -114,7 +122,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
             `Berhasil mengimpor ${records.length} data siswa dari file Excel (.xlsx).`
           );
         } else {
-          setImportFeedback('File Excel kosong atau format 4 kolom tidak terbaca.');
+          setImportFeedback('File Excel kosong atau format kolom tidak terbaca.');
         }
       } catch {
         setImportFeedback('Gagal membaca file .xlsx. Pastikan file tidak dikunci password.');
@@ -142,19 +150,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
   };
 
   const handleCopyColumnHeaders = async () => {
-    const tsv = 'NAMA_SISWA\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT';
+    const tsv = 'NAMA_SISWA\tNISN\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT';
     try {
       await navigator.clipboard.writeText(tsv);
       setCopiedHeader(true);
       setTimeout(() => setCopiedHeader(false), 1800);
     } catch {
-      setImportFeedback('Salin header manual: NAMA_SISWA | KELAS | KONSENTRASI_KEAHLIAN | PERINGKAT');
+      setImportFeedback(
+        'Salin header manual: NAMA_SISWA | NISN | KELAS | KONSENTRASI_KEAHLIAN | PERINGKAT'
+      );
     }
   };
 
   const handleGridCellChange = (
     rowIndex: number,
-    field: 'namaSiswa' | 'kelas' | 'konsentrasiKeahlian' | 'peringkat',
+    field: 'namaSiswa' | 'nisn' | 'kelas' | 'konsentrasiKeahlian' | 'peringkat',
     value: string
   ) => {
     setGridRows((prev) =>
@@ -178,17 +188,24 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       .filter((l) => l.trim().length > 0);
     if (lines.length === 0) return;
 
-    const fields: ('namaSiswa' | 'kelas' | 'konsentrasiKeahlian' | 'peringkat')[] = [
-      'namaSiswa',
-      'kelas',
-      'konsentrasiKeahlian',
-      'peringkat',
-    ];
+    const fields: (
+      | 'namaSiswa'
+      | 'nisn'
+      | 'kelas'
+      | 'konsentrasiKeahlian'
+      | 'peringkat'
+    )[] = ['namaSiswa', 'nisn', 'kelas', 'konsentrasiKeahlian', 'peringkat'];
 
     setGridRows((prev) => {
       const next = [...prev];
       while (next.length < startRow + lines.length) {
-        next.push({ namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: '' });
+        next.push({
+          namaSiswa: '',
+          nisn: '',
+          kelas: '',
+          konsentrasiKeahlian: '',
+          peringkat: '',
+        });
       }
       lines.forEach((line, rOff) => {
         const cols = line.split('\t');
@@ -211,6 +228,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       .map((r) => ({
         id: createStudentId(),
         namaSiswa: r.namaSiswa.trim(),
+        nisn: r.nisn.trim(),
         kelas: r.kelas.trim() || '-',
         konsentrasiKeahlian: r.konsentrasiKeahlian.trim() || '-',
         peringkat: r.peringkat.trim() || 'PERINGKAT 1',
@@ -232,9 +250,9 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
       setImportFeedback(`Menambahkan ${valid.length} siswa dari pengisian per kolom.`);
     }
     setGridRows([
-      { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 1' },
-      { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 2' },
-      { namaSiswa: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 3' },
+      { namaSiswa: '', nisn: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 1' },
+      { namaSiswa: '', nisn: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 2' },
+      { namaSiswa: '', nisn: '', kelas: '', konsentrasiKeahlian: '', peringkat: 'PERINGKAT 3' },
     ]);
   };
 
@@ -264,6 +282,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     const record: StudentRecord = {
       id: createStudentId(),
       namaSiswa: newStudent.namaSiswa.trim(),
+      nisn: newStudent.nisn.trim(),
       kelas: newStudent.kelas.trim() || '-',
       konsentrasiKeahlian: newStudent.konsentrasiKeahlian.trim() || '-',
       peringkat: newStudent.peringkat.trim() || 'PERINGKAT 1',
@@ -273,6 +292,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     onSelectStudent(next.length - 1);
     setNewStudent({
       namaSiswa: '',
+      nisn: '',
       kelas: '',
       konsentrasiKeahlian: '',
       peringkat: 'PERINGKAT 1',
@@ -326,6 +346,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
     { id: 'desain', label: 'Desain', icon: <Palette className="w-3.5 h-3.5" /> },
     { id: 'cetak', label: 'Cetak A4/F4', icon: <Printer className="w-3.5 h-3.5" /> },
   ];
+
+  const printFilename = buildPrintFilename(students, activeStudentIndex, printConfig);
 
   const printableCount = (() => {
     if (students.length === 0) return 0;
@@ -556,7 +578,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                   type="button"
                   onClick={downloadExcelTemplate}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 hover:bg-emerald-100 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                  title="Download Template Excel 4 Kolom (.xlsx)"
+                  title="Download Template Excel 5 Kolom (.xlsx)"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Template Excel (.xlsx)
@@ -604,11 +626,11 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 </button>
               </div>
 
-              {/* 4-Column Structure Guide + Copy Header */}
+              {/* 5-Column Structure Guide + Copy Header */}
               <div className="bg-white border border-slate-200 rounded-lg p-2 space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-semibold text-slate-600">
-                    Format 4 Kolom Terpisah (A – D)
+                    Format 5 Kolom Terpisah (A – E)
                   </span>
                   <button
                     type="button"
@@ -628,18 +650,21 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     )}
                   </button>
                 </div>
-                <div className="grid grid-cols-4 gap-1 text-[10px] font-mono-tabular text-slate-700">
+                <div className="grid grid-cols-5 gap-1 text-[10px] font-mono-tabular text-slate-700">
                   <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
-                    A: NAMA_SISWA
+                    A: NAMA
                   </div>
                   <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
-                    B: KELAS
+                    B: NISN
                   </div>
                   <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
-                    C: KONSENTRASI
+                    C: KELAS
                   </div>
                   <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
-                    D: PERINGKAT
+                    D: JURUSAN
+                  </div>
+                  <div className="bg-slate-100 px-1.5 py-1 rounded truncate">
+                    E: JUARA
                   </div>
                 </div>
               </div>
@@ -655,7 +680,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
-                  Isi Per Kolom (A–D)
+                  Isi Per Kolom (A–E)
                 </button>
                 <button
                   type="button"
@@ -673,23 +698,26 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               {bulkMode === 'grid' ? (
                 <div className="space-y-2">
                   <div className="border border-slate-200 rounded-lg overflow-hidden bg-white">
-                    <div className="grid grid-cols-[1.4fr_0.7fr_1.3fr_0.9fr] bg-slate-900 text-white text-[10px] font-semibold">
-                      <div className="px-2 py-1.5 border-r border-slate-700 truncate">
+                    <div className="grid grid-cols-[1.2fr_0.85fr_0.65fr_1.15fr_0.85fr] bg-slate-900 text-white text-[10px] font-semibold">
+                      <div className="px-1.5 py-1.5 border-r border-slate-700 truncate">
                         NAMA_SISWA
                       </div>
-                      <div className="px-2 py-1.5 border-r border-slate-700 truncate">
+                      <div className="px-1.5 py-1.5 border-r border-slate-700 truncate">
+                        NISN
+                      </div>
+                      <div className="px-1.5 py-1.5 border-r border-slate-700 truncate">
                         KELAS
                       </div>
-                      <div className="px-2 py-1.5 border-r border-slate-700 truncate">
+                      <div className="px-1.5 py-1.5 border-r border-slate-700 truncate">
                         KONSENTRASI
                       </div>
-                      <div className="px-2 py-1.5 truncate">PERINGKAT</div>
+                      <div className="px-1.5 py-1.5 truncate">PERINGKAT</div>
                     </div>
                     <div className="divide-y divide-slate-200 max-h-[175px] overflow-y-auto thin-scrollbar">
                       {gridRows.map((row, rIdx) => (
                         <div
                           key={rIdx}
-                          className="grid grid-cols-[1.4fr_0.7fr_1.3fr_0.9fr] divide-x divide-slate-200"
+                          className="grid grid-cols-[1.2fr_0.85fr_0.65fr_1.15fr_0.85fr] divide-x divide-slate-200"
                         >
                           <input
                             type="text"
@@ -703,12 +731,22 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                           />
                           <input
                             type="text"
+                            placeholder="0084129301"
+                            value={row.nisn}
+                            onChange={(e) =>
+                              handleGridCellChange(rIdx, 'nisn', e.target.value)
+                            }
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 1)}
+                            className="px-1.5 py-1.5 text-[11px] font-mono-tabular bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
+                          />
+                          <input
+                            type="text"
                             placeholder="XI TKJ 1"
                             value={row.kelas}
                             onChange={(e) =>
                               handleGridCellChange(rIdx, 'kelas', e.target.value)
                             }
-                            onPaste={(e) => handleGridCellPaste(e, rIdx, 1)}
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 2)}
                             className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
                           />
                           <input
@@ -722,7 +760,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                                 e.target.value
                               )
                             }
-                            onPaste={(e) => handleGridCellPaste(e, rIdx, 2)}
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 3)}
                             className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
                           />
                           <input
@@ -732,7 +770,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                             onChange={(e) =>
                               handleGridCellChange(rIdx, 'peringkat', e.target.value)
                             }
-                            onPaste={(e) => handleGridCellPaste(e, rIdx, 3)}
+                            onPaste={(e) => handleGridCellPaste(e, rIdx, 4)}
                             className="px-1.5 py-1.5 text-[11px] bg-white focus:bg-blue-50/40 focus:outline-none min-w-0"
                           />
                         </div>
@@ -747,6 +785,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                           ...prev,
                           {
                             namaSiswa: '',
+                            nisn: '',
                             kelas: '',
                             konsentrasiKeahlian: '',
                             peringkat: '',
@@ -776,8 +815,8 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     </div>
                   </div>
                   <p className="text-[10.5px] text-slate-500">
-                    Tips: Anda juga bisa langsung Copy-Paste kolom dari Excel/Sheets ke
-                    dalam kotak tabel di atas.
+                    Tips: Anda juga bisa langsung Copy-Paste 5 kolom dari Excel/Sheets
+                    ke dalam kotak tabel di atas.
                   </p>
                 </div>
               ) : (
@@ -787,7 +826,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     value={pasteText}
                     onChange={(e) => setPasteText(e.target.value)}
                     placeholder={
-                      'Tempel (Copy-Paste) 4 kolom dari Excel / Google Sheets:\nNAMA_SISWA\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT'
+                      'Tempel (Copy-Paste) 5 kolom dari Excel / Google Sheets:\nNAMA_SISWA\tNISN\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT'
                     }
                     className="w-full px-2.5 py-2 text-xs font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 resize-y"
                   />
@@ -841,16 +880,27 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
               <div className="text-xs font-semibold text-slate-800">
                 Tambah Siswa Manual
               </div>
-              <input
-                type="text"
-                required
-                placeholder="NAMA_SISWA (contoh: Ahmad Fathurrohman)"
-                value={newStudent.namaSiswa}
-                onChange={(e) =>
-                  setNewStudent({ ...newStudent, namaSiswa: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
-              />
+              <div className="grid grid-cols-[1.35fr_0.9fr] gap-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="NAMA_SISWA (contoh: Ahmad Fathurrohman)"
+                  value={newStudent.namaSiswa}
+                  onChange={(e) =>
+                    setNewStudent({ ...newStudent, namaSiswa: e.target.value })
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="NISN (misal: 0084129301)"
+                  value={newStudent.nisn}
+                  onChange={(e) =>
+                    setNewStudent({ ...newStudent, nisn: e.target.value })
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs font-mono-tabular border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                />
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
@@ -936,14 +986,26 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                     if (isEditing && editDraft) {
                       return (
                         <div key={stu.id} className="p-3 bg-slate-50 space-y-2">
-                          <input
-                            type="text"
-                            value={editDraft.namaSiswa}
-                            onChange={(e) =>
-                              setEditDraft({ ...editDraft, namaSiswa: e.target.value })
-                            }
-                            className="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-md bg-white"
-                          />
+                          <div className="grid grid-cols-[1.35fr_0.9fr] gap-2">
+                            <input
+                              type="text"
+                              placeholder="Nama siswa"
+                              value={editDraft.namaSiswa}
+                              onChange={(e) =>
+                                setEditDraft({ ...editDraft, namaSiswa: e.target.value })
+                              }
+                              className="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-md bg-white"
+                            />
+                            <input
+                              type="text"
+                              placeholder="NISN"
+                              value={editDraft.nisn}
+                              onChange={(e) =>
+                                setEditDraft({ ...editDraft, nisn: e.target.value })
+                              }
+                              className="w-full px-2.5 py-1.5 text-xs font-mono-tabular border border-slate-300 rounded-md bg-white"
+                            />
+                          </div>
                           <div className="grid grid-cols-2 gap-2">
                             <input
                               type="text"
@@ -1023,6 +1085,7 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                               isSelected ? 'text-slate-300' : 'text-slate-500'
                             }`}
                           >
+                            {stu.nisn ? `NISN ${stu.nisn} · ` : ''}
                             {stu.kelas} · {stu.konsentrasiKeahlian} · {stu.peringkat}
                           </p>
                         </div>
@@ -1640,6 +1703,15 @@ export const ControlPanel: React.FC<ControlPanelProps> = ({
                 <Printer className="w-4 h-4" />
                 Cetak {printableCount} Piagam ({printConfig.paperSize})
               </button>
+
+              {students.length > 0 && (
+                <p className="text-[11px] text-slate-600 leading-snug">
+                  Nama file saat disimpan PDF:{' '}
+                  <span className="font-mono-tabular font-semibold text-slate-900 break-all">
+                    {printFilename}.pdf
+                  </span>
+                </p>
+              )}
 
               <button
                 type="button"

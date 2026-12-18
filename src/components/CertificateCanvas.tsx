@@ -204,7 +204,7 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             />
           </div>
 
-          <div className="flex items-center justify-center gap-3 w-[440px] max-w-[80%] mt-0.5 mb-3">
+          <div className="flex items-center justify-center gap-3 w-[440px] max-w-[80%] mt-0.5 mb-2.5">
             <div
               className="flex-1 h-[1.5px]"
               style={{ backgroundColor: theme.accentColor }}
@@ -220,6 +220,12 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
           </div>
 
           <div className="w-full max-w-[780px] flex flex-col items-center gap-1">
+            {student.nisn?.trim() && (
+              <p className="font-cert-sans text-[13.5px] font-semibold tracking-[0.08em] text-slate-700 uppercase">
+                NISN :{' '}
+                <span style={{ color: theme.primaryColor }}>{student.nisn.trim()}</span>
+              </p>
+            )}
             <p className="font-cert-sans text-[14px] font-semibold tracking-[0.05em] text-slate-700 uppercase">
               Kelas : <span style={{ color: theme.primaryColor }}>{student.kelas || '-'}</span>
             </p>
@@ -233,7 +239,7 @@ export const CertificateCanvas: React.FC<CertificateCanvasProps> = ({
             </div>
           </div>
 
-          <div className="mt-4 mb-3 flex items-center justify-center">
+          <div className="mt-3.5 mb-2.5 flex items-center justify-center">
             <div
               className="px-10 py-2 relative flex items-center justify-center shadow-sm"
               style={{

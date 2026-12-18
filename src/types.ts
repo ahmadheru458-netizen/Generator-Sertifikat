@@ -36,6 +36,7 @@ export interface InstitutionConfig {
 export interface StudentRecord {
   id: string;
   namaSiswa: string;
+  nisn: string;
   kelas: string;
   konsentrasiKeahlian: string;
   peringkat: string;

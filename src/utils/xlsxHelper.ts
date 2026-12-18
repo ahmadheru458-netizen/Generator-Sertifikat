@@ -124,11 +124,35 @@ function buildZipStore(files: { name: string; data: Uint8Array }[]): Uint8Array 
 
 export function downloadExcelTemplate(): void {
   const rows = [
-    ['NAMA_SISWA', 'KELAS', 'KONSENTRASI_KEAHLIAN', 'PERINGKAT'],
-    ['Ahmad Fathurrohman Al-Farizi', 'XI TKJ 1', 'Teknik Komputer dan Jaringan', 'PERINGKAT 1'],
-    ['Siti Nur Aisyah Rahmawati', 'XII TKR 2', 'Teknik Kendaraan Ringan', 'PERINGKAT 1'],
-    ['Muhammad Rizky Pratama Putra', 'X DKV 1', 'Desain Komunikasi Visual', 'PERINGKAT 2'],
-    ['Nadia Putri Kusuma Wardani', 'XI AKL 1', 'Akuntansi dan Keuangan Lembaga', 'PERINGKAT 3'],
+    ['NAMA_SISWA', 'NISN', 'KELAS', 'KONSENTRASI_KEAHLIAN', 'PERINGKAT'],
+    [
+      'Ahmad Fathurrohman Al-Farizi',
+      '0084129301',
+      'XI TKJ 1',
+      'Teknik Komputer dan Jaringan',
+      'PERINGKAT 1',
+    ],
+    [
+      'Siti Nur Aisyah Rahmawati',
+      '0075382914',
+      'XII TKR 2',
+      'Teknik Kendaraan Ringan',
+      'PERINGKAT 1',
+    ],
+    [
+      'Muhammad Rizky Pratama Putra',
+      '0091847263',
+      'X DKV 1',
+      'Desain Komunikasi Visual',
+      'PERINGKAT 2',
+    ],
+    [
+      'Nadia Putri Kusuma Wardani',
+      '0086471925',
+      'XI AKL 1',
+      'Akuntansi dan Keuangan Lembaga',
+      'PERINGKAT 3',
+    ],
   ];
 
   const rowsXml = rows
@@ -208,10 +232,11 @@ export function downloadExcelTemplate(): void {
     </sheetView>
   </sheetViews>
   <cols>
-    <col min="1" max="1" width="36" customWidth="1"/>
+    <col min="1" max="1" width="34" customWidth="1"/>
     <col min="2" max="2" width="16" customWidth="1"/>
-    <col min="3" max="3" width="36" customWidth="1"/>
-    <col min="4" max="4" width="20" customWidth="1"/>
+    <col min="3" max="3" width="14" customWidth="1"/>
+    <col min="4" max="4" width="34" customWidth="1"/>
+    <col min="5" max="5" width="18" customWidth="1"/>
   </cols>
   <sheetData>${rowsXml}</sheetData>
 </worksheet>`;
@@ -371,11 +396,16 @@ export async function parseXlsxFile(file: File): Promise<StudentRecord[]> {
   const firstJoined = (matrix[0] || []).join(' ').toUpperCase();
   const hasHeader =
     firstJoined.includes('NAMA') ||
+    firstJoined.includes('NISN') ||
     firstJoined.includes('KELAS') ||
     firstJoined.includes('KONSENTRASI') ||
     firstJoined.includes('PERINGKAT');
 
-  let colMap = { nama: 0, kelas: 1, konsentrasi: 2, peringkat: 3 };
+  const maxCols = Math.max(...matrix.map((r) => r.length));
+  let colMap =
+    maxCols >= 5
+      ? { nama: 0, nisn: 1, kelas: 2, konsentrasi: 3, peringkat: 4 }
+      : { nama: 0, nisn: -1, kelas: 1, konsentrasi: 2, peringkat: 3 };
   let start = 0;
 
   if (hasHeader) {
@@ -387,11 +417,20 @@ export async function parseXlsxFile(file: File): Promise<StudentRecord[]> {
       const idx = headers.findIndex((h) => patterns.some((p) => h.includes(p)));
       return idx !== -1 ? idx : fb;
     };
+    const nisnIdx = findIdx(['NISN', 'NO_INDUK', 'NIS'], -1);
+    const hasNisnCol = nisnIdx !== -1;
     colMap = {
       nama: findIdx(['NAMA_SISWA', 'NAMA_LENGKAP', 'NAMA'], 0),
-      kelas: findIdx(['KELAS', 'ROMBEL'], 1),
-      konsentrasi: findIdx(['KONSENTRASI_KEAHLIAN', 'KONSENTRASI', 'JURUSAN'], 2),
-      peringkat: findIdx(['PERINGKAT', 'JUARA', 'PREDIKAT'], 3),
+      nisn: nisnIdx,
+      kelas: findIdx(['KELAS', 'ROMBEL'], hasNisnCol ? 2 : 1),
+      konsentrasi: findIdx(
+        ['KONSENTRASI_KEAHLIAN', 'KONSENTRASI', 'JURUSAN'],
+        hasNisnCol ? 3 : 2
+      ),
+      peringkat: findIdx(
+        ['PERINGKAT', 'JUARA', 'PREDIKAT'],
+        hasNisnCol ? 4 : 3
+      ),
     };
   }
 
@@ -399,14 +438,16 @@ export async function parseXlsxFile(file: File): Promise<StudentRecord[]> {
   for (let i = start; i < matrix.length; i++) {
     const r = matrix[i];
     const namaSiswa = (r[colMap.nama] ?? '').trim();
+    const nisn = colMap.nisn >= 0 ? (r[colMap.nisn] ?? '').trim() : '';
     const kelas = (r[colMap.kelas] ?? '').trim();
     const konsentrasiKeahlian = (r[colMap.konsentrasi] ?? '').trim();
     const peringkat = (r[colMap.peringkat] ?? '').trim();
-    if (!namaSiswa && !kelas && !konsentrasiKeahlian && !peringkat) continue;
+    if (!namaSiswa && !nisn && !kelas && !konsentrasiKeahlian && !peringkat) continue;
 
     records.push({
       id: createStudentId(),
       namaSiswa: namaSiswa || 'Nama Siswa',
+      nisn,
       kelas: kelas || '-',
       konsentrasiKeahlian: konsentrasiKeahlian || '-',
       peringkat: peringkat || 'PERINGKAT 1',

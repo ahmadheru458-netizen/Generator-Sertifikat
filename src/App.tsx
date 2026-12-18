@@ -4,6 +4,8 @@ import { CertificateCanvas } from './components/CertificateCanvas';
 import { ControlPanel } from './components/ControlPanel';
 import { PrintSheetRenderer } from './components/PrintSheetRenderer';
 import {
+  buildPrintFilename,
+  DEFAULT_DOCUMENT_TITLE,
   DEFAULT_INSTITUTION,
   DEFAULT_PRINT_CONFIG,
   DEFAULT_VISUAL_ASSETS,
@@ -43,12 +45,20 @@ function loadInitialState(): PersistedState {
       ) {
         mergedInst.keteranganKegiatan = DEFAULT_INSTITUTION.keteranganKegiatan;
       }
+      const sampleNisnById = new Map(SAMPLE_STUDENTS.map((s) => [s.id, s.nisn]));
+      const normalizedStudents =
+        Array.isArray(parsed.students) && parsed.students.length > 0
+          ? parsed.students.map((s) => ({
+              ...s,
+              nisn:
+                typeof s.nisn === 'string' && s.nisn.length > 0
+                  ? s.nisn
+                  : sampleNisnById.get(s.id) ?? '',
+            }))
+          : SAMPLE_STUDENTS;
       return {
         institution: mergedInst,
-        students:
-          Array.isArray(parsed.students) && parsed.students.length > 0
-            ? parsed.students
-            : SAMPLE_STUDENTS,
+        students: normalizedStudents,
         visuals: { ...DEFAULT_VISUAL_ASSETS, ...(parsed.visuals || {}) },
         printConfig: {
           ...DEFAULT_PRINT_CONFIG,
@@ -134,10 +144,28 @@ export default function App() {
     students[activeStudentIndex] ?? {
       id: 'empty-fallback',
       namaSiswa: 'Belum Ada Data Siswa',
+      nisn: '',
       kelas: '-',
       konsentrasiKeahlian: 'Silakan tambahkan siswa pada tab Data Siswa',
       peringkat: 'PERINGKAT 1',
     };
+
+  const printFilename = buildPrintFilename(students, activeStudentIndex, printConfig);
+
+  useEffect(() => {
+    const handleBeforePrint = () => {
+      document.title = printFilename;
+    };
+    const handleAfterPrint = () => {
+      document.title = DEFAULT_DOCUMENT_TITLE;
+    };
+    window.addEventListener('beforeprint', handleBeforePrint);
+    window.addEventListener('afterprint', handleAfterPrint);
+    return () => {
+      window.removeEventListener('beforeprint', handleBeforePrint);
+      window.removeEventListener('afterprint', handleAfterPrint);
+    };
+  }, [printFilename]);
 
   const handlePrevStudent = () => {
     if (students.length === 0) return;
@@ -150,6 +178,7 @@ export default function App() {
   };
 
   const handlePrint = () => {
+    document.title = printFilename;
     window.print();
   };
 

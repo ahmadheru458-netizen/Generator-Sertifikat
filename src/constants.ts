@@ -8,6 +8,45 @@ import {
   VisualAssetsConfig,
 } from './types';
 
+export const DEFAULT_DOCUMENT_TITLE =
+  'Generator Piagam Penghargaan Otomatis - SMK Negeri 1 Sidayu';
+
+function sanitizeFilenamePart(value: string): string {
+  return value
+    .replace(/[\\/:*?"<>|]+/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function buildPrintFilename(
+  students: StudentRecord[],
+  activeStudentIndex: number,
+  printConfig: PrintConfig
+): string {
+  if (students.length === 0) return DEFAULT_DOCUMENT_TITLE;
+
+  let targets: StudentRecord[] = [];
+  if (printConfig.scope === 'active') {
+    const active = students[activeStudentIndex];
+    if (active) targets = [active];
+  } else if (printConfig.scope === 'all') {
+    targets = students;
+  } else {
+    const start = Math.max(1, Math.min(students.length, printConfig.rangeStart || 1));
+    const end = Math.max(start, Math.min(students.length, printConfig.rangeEnd || students.length));
+    targets = students.slice(start - 1, end);
+  }
+
+  if (targets.length === 0) return DEFAULT_DOCUMENT_TITLE;
+
+  const first = targets[0];
+  const nama = sanitizeFilenamePart(first.namaSiswa) || 'Siswa';
+  const kelas = sanitizeFilenamePart(first.kelas);
+  const base = kelas && kelas !== '-' ? `${nama}_${kelas}` : nama;
+
+  return targets.length === 1 ? base : `${base}_dan_${targets.length - 1}_lainnya`;
+}
+
 export const DEFAULT_RIGHT_LOGO_PATH = '/assets/aistudio/logo_d004d6e9.png';
 
 export const DEFAULT_INSTITUTION: InstitutionConfig = {
@@ -31,6 +70,7 @@ export const SAMPLE_STUDENTS: StudentRecord[] = [
   {
     id: 'sample-1',
     namaSiswa: 'Ahmad Fathurrohman Al-Farizi',
+    nisn: '0084129301',
     kelas: 'XI TKJ 1',
     konsentrasiKeahlian: 'Teknik Komputer dan Jaringan',
     peringkat: 'PERINGKAT 1',
@@ -38,6 +78,7 @@ export const SAMPLE_STUDENTS: StudentRecord[] = [
   {
     id: 'sample-2',
     namaSiswa: 'Siti Nur Aisyah Rahmawati',
+    nisn: '0075382914',
     kelas: 'XII TKR 2',
     konsentrasiKeahlian: 'Teknik Kendaraan Ringan',
     peringkat: 'PERINGKAT 1',
@@ -45,6 +86,7 @@ export const SAMPLE_STUDENTS: StudentRecord[] = [
   {
     id: 'sample-3',
     namaSiswa: 'Muhammad Rizky Pratama Putra',
+    nisn: '0091847263',
     kelas: 'X DKV 1',
     konsentrasiKeahlian: 'Desain Komunikasi Visual',
     peringkat: 'PERINGKAT 2',
@@ -52,6 +94,7 @@ export const SAMPLE_STUDENTS: StudentRecord[] = [
   {
     id: 'sample-4',
     namaSiswa: 'Nadia Putri Kusuma Wardani',
+    nisn: '0086471925',
     kelas: 'XI AKL 1',
     konsentrasiKeahlian: 'Akuntansi dan Keuangan Lembaga',
     peringkat: 'PERINGKAT 3',

@@ -71,6 +71,7 @@ function isHeaderRow(cells: string[]): boolean {
   return (
     joined.includes('NAMA_SISWA') ||
     joined.includes('NAMA') ||
+    joined.includes('NISN') ||
     joined.includes('KONSENTRASI') ||
     joined.includes('PERINGKAT') ||
     joined.includes('KELAS')
@@ -103,7 +104,11 @@ export function parseStudentText(
   const parsedRows = lines.map((line) => splitDelimitedLine(line, delimiter));
 
   let startIndex = 0;
-  let colMap = { nama: 0, kelas: 1, konsentrasi: 2, peringkat: 3 };
+  const maxCols = Math.max(...parsedRows.map((r) => r.length));
+  let colMap =
+    maxCols >= 5
+      ? { nama: 0, nisn: 1, kelas: 2, konsentrasi: 3, peringkat: 4 }
+      : { nama: 0, nisn: -1, kelas: 1, konsentrasi: 2, peringkat: 3 };
 
   if (parsedRows.length > 0 && isHeaderRow(parsedRows[0])) {
     startIndex = 1;
@@ -112,11 +117,20 @@ export function parseStudentText(
       const idx = headers.findIndex((h) => patterns.some((p) => h.includes(p)));
       return idx !== -1 ? idx : fallback;
     };
+    const nisnIdx = findIdx(['NISN', 'NO_INDUK', 'NIS'], -1);
+    const hasNisnCol = nisnIdx !== -1;
     colMap = {
       nama: findIdx(['NAMA_SISWA', 'NAMA_LENGKAP', 'NAMA'], 0),
-      kelas: findIdx(['KELAS', 'ROMBEL'], 1),
-      konsentrasi: findIdx(['KONSENTRASI_KEAHLIAN', 'KONSENTRASI', 'JURUSAN', 'KOMPETENSI'], 2),
-      peringkat: findIdx(['PERINGKAT', 'JUARA', 'PREDIKAT', 'PRESTASI'], 3),
+      nisn: nisnIdx,
+      kelas: findIdx(['KELAS', 'ROMBEL'], hasNisnCol ? 2 : 1),
+      konsentrasi: findIdx(
+        ['KONSENTRASI_KEAHLIAN', 'KONSENTRASI', 'JURUSAN', 'KOMPETENSI'],
+        hasNisnCol ? 3 : 2
+      ),
+      peringkat: findIdx(
+        ['PERINGKAT', 'JUARA', 'PREDIKAT', 'PRESTASI'],
+        hasNisnCol ? 4 : 3
+      ),
     };
   }
 
@@ -124,17 +138,19 @@ export function parseStudentText(
   for (let i = startIndex; i < parsedRows.length; i++) {
     const row = parsedRows[i];
     const namaSiswa = (row[colMap.nama] ?? '').trim();
+    const nisn = colMap.nisn >= 0 ? (row[colMap.nisn] ?? '').trim() : '';
     const kelas = (row[colMap.kelas] ?? '').trim();
     const konsentrasiKeahlian = (row[colMap.konsentrasi] ?? '').trim();
     const peringkat = (row[colMap.peringkat] ?? '').trim();
 
-    if (!namaSiswa && !kelas && !konsentrasiKeahlian && !peringkat) {
+    if (!namaSiswa && !nisn && !kelas && !konsentrasiKeahlian && !peringkat) {
       continue;
     }
 
     records.push({
       id: createStudentId(),
       namaSiswa: namaSiswa || 'Nama Siswa',
+      nisn,
       kelas: kelas || '-',
       konsentrasiKeahlian: konsentrasiKeahlian || '-',
       peringkat: peringkat || 'PERINGKAT 1',
@@ -146,11 +162,35 @@ export function parseStudentText(
 
 export function downloadCsvTemplate(): void {
   const rows = [
-    ['NAMA_SISWA', 'KELAS', 'KONSENTRASI_KEAHLIAN', 'PERINGKAT'],
-    ['Ahmad Fathurrohman Al-Farizi', 'XI TKJ 1', 'Teknik Komputer dan Jaringan', 'PERINGKAT 1'],
-    ['Siti Nur Aisyah Rahmawati', 'XII TKR 2', 'Teknik Kendaraan Ringan', 'PERINGKAT 1'],
-    ['Muhammad Rizky Pratama Putra', 'X DKV 1', 'Desain Komunikasi Visual', 'PERINGKAT 2'],
-    ['Nadia Putri Kusuma Wardani', 'XI AKL 1', 'Akuntansi dan Keuangan Lembaga', 'PERINGKAT 3'],
+    ['NAMA_SISWA', 'NISN', 'KELAS', 'KONSENTRASI_KEAHLIAN', 'PERINGKAT'],
+    [
+      'Ahmad Fathurrohman Al-Farizi',
+      '0084129301',
+      'XI TKJ 1',
+      'Teknik Komputer dan Jaringan',
+      'PERINGKAT 1',
+    ],
+    [
+      'Siti Nur Aisyah Rahmawati',
+      '0075382914',
+      'XII TKR 2',
+      'Teknik Kendaraan Ringan',
+      'PERINGKAT 1',
+    ],
+    [
+      'Muhammad Rizky Pratama Putra',
+      '0091847263',
+      'X DKV 1',
+      'Desain Komunikasi Visual',
+      'PERINGKAT 2',
+    ],
+    [
+      'Nadia Putri Kusuma Wardani',
+      '0086471925',
+      'XI AKL 1',
+      'Akuntansi dan Keuangan Lembaga',
+      'PERINGKAT 3',
+    ],
   ];
 
   // Use semicolon delimiter + UTF-8 BOM so Indonesian Excel opens each field in its own column

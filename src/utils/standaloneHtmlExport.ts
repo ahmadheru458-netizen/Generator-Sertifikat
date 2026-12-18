@@ -144,6 +144,7 @@ export async function exportStandaloneHtmlFile(params: {
 
 <script>
 const STATE = ${safeJson};
+const DEFAULT_DOC_TITLE = 'Generator Piagam Penghargaan Otomatis - SMK Negeri 1 Sidayu';
 let activeTab = 'instansi';
 let activeIndex = 0;
 
@@ -291,12 +292,13 @@ function buildCertHtml(stu, idx) {
         <div data-shrink-box style="width:100%;max-width:800px;display:flex;justify-content:center;overflow:hidden">
           <span data-shrink-text data-max="\${nameMax}" data-min="16" class="\${nameClass}" style="white-space:nowrap;font-weight:\${nameWeight};\${nameExtra}color:\${t.primary};font-size:\${nameMax}px">\${esc(stu.namaSiswa)}</span>
         </div>
-        <div style="width:420px;height:1.5px;background:\${t.accent};margin:6px 0 12px"></div>
+        <div style="width:420px;height:1.5px;background:\${t.accent};margin:6px 0 10px"></div>
+        \${stu.nisn && String(stu.nisn).trim() ? \`<div class="font-cert" style="font-size:13.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#334155;margin-bottom:4px">NISN : <span style="color:\${t.primary}">\${esc(String(stu.nisn).trim())}</span></div>\` : ''}
         <div class="font-cert" style="font-size:14px;font-weight:600;text-transform:uppercase;color:#334155">Kelas : <span style="color:\${t.primary}">\${esc(stu.kelas)}</span></div>
         <div data-shrink-box style="width:100%;max-width:720px;display:flex;justify-content:center;overflow:hidden;margin-top:4px">
           <span data-shrink-text data-max="15" data-min="10" class="font-cert" style="white-space:nowrap;font-weight:600;text-transform:uppercase;color:#334155;font-size:15px">Konsentrasi Keahlian : \${esc(stu.konsentrasiKeahlian)}</span>
         </div>
-        <div style="margin:14px 0 10px;padding:8px 36px;background:\${t.primary};border:1.5px solid \${t.accent};color:#fff;font-weight:700;font-size:15px;letter-spacing:0.16em;text-transform:uppercase" class="font-cert">\${esc(stu.peringkat)}</div>
+        <div style="margin:12px 0 10px;padding:8px 36px;background:\${t.primary};border:1.5px solid \${t.accent};color:#fff;font-weight:700;font-size:15px;letter-spacing:0.16em;text-transform:uppercase" class="font-cert">\${esc(stu.peringkat)}</div>
         <div class="font-cert" style="font-size:14px;line-height:1.5;max-width:740px;color:#334155">\${esc(inst.keteranganKegiatan)}</div>
       </div>
 
@@ -341,7 +343,7 @@ function renderPreview() {
   const total = STATE.students.length;
   if (activeIndex >= total) activeIndex = Math.max(0, total - 1);
   document.getElementById('studentCounter').textContent = \`Siswa \${total ? activeIndex + 1 : 0} / \${total}\`;
-  const stu = STATE.students[activeIndex] || { namaSiswa: 'Belum Ada Siswa', kelas: '-', konsentrasiKeahlian: '-', peringkat: 'PERINGKAT 1' };
+  const stu = STATE.students[activeIndex] || { namaSiswa: 'Belum Ada Siswa', nisn: '', kelas: '-', konsentrasiKeahlian: '-', peringkat: 'PERINGKAT 1' };
   const stage = document.getElementById('previewStage');
   const pane = stage.parentElement;
   const availW = Math.max(300, pane.clientWidth - 40);
@@ -354,20 +356,31 @@ function renderPreview() {
   renderPrintQueue();
 }
 
+function getPrintTargets() {
+  const list = STATE.students;
+  if (!list.length) return [];
+  if (STATE.printConfig.scope === 'active') return [{ stu: list[activeIndex], idx: activeIndex }];
+  if (STATE.printConfig.scope === 'all') return list.map((stu, idx) => ({ stu, idx }));
+  const s = Math.max(1, Math.min(list.length, STATE.printConfig.rangeStart || 1));
+  const e = Math.max(s, Math.min(list.length, STATE.printConfig.rangeEnd || list.length));
+  return list.slice(s - 1, e).map((stu, off) => ({ stu, idx: s - 1 + off }));
+}
+
+function getPrintFilename() {
+  const targets = getPrintTargets();
+  if (!targets.length) return DEFAULT_DOC_TITLE;
+  const clean = (v) => String(v || '').replace(/[\\\\/:*?"<>|]+/g, '-').replace(/\\s+/g, ' ').trim();
+  const first = targets[0].stu;
+  const nama = clean(first.namaSiswa) || 'Siswa';
+  const kelas = clean(first.kelas);
+  const base = kelas && kelas !== '-' ? nama + '_' + kelas : nama;
+  return targets.length === 1 ? base : base + '_dan_' + (targets.length - 1) + '_lainnya';
+}
+
 function renderPrintQueue() {
   const paper = PAPERS[STATE.printConfig.paperSize] || PAPERS.A4;
   document.getElementById('dynamic-page-css').textContent = \`@media print { @page { size: \${paper.widthMm}mm \${paper.heightMm}mm; margin: 0mm; } }\`;
-  const list = STATE.students;
-  let items = [];
-  if (list.length > 0) {
-    if (STATE.printConfig.scope === 'active') items = [{ stu: list[activeIndex], idx: activeIndex }];
-    else if (STATE.printConfig.scope === 'all') items = list.map((stu, idx) => ({ stu, idx }));
-    else {
-      const s = Math.max(1, Math.min(list.length, STATE.printConfig.rangeStart || 1));
-      const e = Math.max(s, Math.min(list.length, STATE.printConfig.rangeEnd || list.length));
-      items = list.slice(s - 1, e).map((stu, off) => ({ stu, idx: s - 1 + off }));
-    }
-  }
+  const items = getPrintTargets();
   const safeScale = STATE.printConfig.marginMode === 'safe' ? Math.min((paper.widthMm - 10) / paper.widthMm, (paper.heightMm - 10) / paper.heightMm) : 1;
   const printRoot = document.getElementById('printRoot');
   printRoot.innerHTML = items.map(({ stu, idx }) => \`<div class="print-page" style="width:\${paper.widthMm}mm;height:\${paper.heightMm - 0.3}mm"><div style="width:\${paper.widthPx}px;height:\${paper.heightPx}px;transform:scale(\${safeScale});transform-origin:center center">\${buildCertHtml(stu, idx)}</div></div>\`).join('');
@@ -380,9 +393,9 @@ function switchTab(tab) {
   renderSidebar();
 }
 
-function prevStudent() { if (STATE.students.length) { activeIndex = (activeIndex - 1 + STATE.students.length) % STATE.students.length; renderPreview(); if (activeTab==='siswa') renderSidebar(); } }
-function nextStudent() { if (STATE.students.length) { activeIndex = (activeIndex + 1) % STATE.students.length; renderPreview(); if (activeTab==='siswa') renderSidebar(); } }
-function triggerPrint() { renderPrintQueue(); window.print(); }
+function prevStudent() { if (STATE.students.length) { activeIndex = (activeIndex - 1 + STATE.students.length) % STATE.students.length; renderPreview(); if (activeTab==='siswa'||activeTab==='cetak') renderSidebar(); } }
+function nextStudent() { if (STATE.students.length) { activeIndex = (activeIndex + 1) % STATE.students.length; renderPreview(); if (activeTab==='siswa'||activeTab==='cetak') renderSidebar(); } }
+function triggerPrint() { renderPrintQueue(); document.title = getPrintFilename(); window.print(); }
 
 function renderSidebar() {
   const body = document.getElementById('panelBody');
@@ -410,7 +423,7 @@ function renderSidebar() {
       <div class="card">
         <div style="font-size:12px;font-weight:700;margin-bottom:8px">Impor CSV / Copy-Paste Excel</div>
         <input type="file" accept=".csv,.txt" onchange="importCsvFile(event)" style="font-size:11px;margin-bottom:8px"/>
-        <textarea id="pasteBox" rows="3" placeholder="Tempel tabel Excel / Sheets (NAMA_SISWA, KELAS, KONSENTRASI_KEAHLIAN, PERINGKAT)" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:11px"></textarea>
+        <textarea id="pasteBox" rows="3" placeholder="Tempel tabel Excel / Sheets (NAMA_SISWA, NISN, KELAS, KONSENTRASI_KEAHLIAN, PERINGKAT)" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px;font-size:11px"></textarea>
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn btn-sm" onclick="importPaste(true)">Ganti Semua</button>
           <button class="btn btn-sm" onclick="importPaste(false)">Tambahkan</button>
@@ -418,7 +431,7 @@ function renderSidebar() {
       </div>
       <div class="student-list">
         \${STATE.students.map((s, i) => \`<div class="student-row \${i===activeIndex?'active':''}" onclick="activeIndex=\${i};renderPreview();renderSidebar()">
-          <div><strong>\${i+1}. \${esc(s.namaSiswa)}</strong><div style="font-size:11px;opacity:.8">\${esc(s.kelas)} · \${esc(s.konsentrasiKeahlian)} · \${esc(s.peringkat)}</div></div>
+          <div><strong>\${i+1}. \${esc(s.namaSiswa)}</strong><div style="font-size:11px;opacity:.8">\${s.nisn ? 'NISN ' + esc(s.nisn) + ' · ' : ''}\${esc(s.kelas)} · \${esc(s.konsentrasiKeahlian)} · \${esc(s.peringkat)}</div></div>
           <button class="btn btn-sm" onclick="event.stopPropagation();STATE.students.splice(\${i},1);renderPreview();renderSidebar()">Hapus</button>
         </div>\`).join('')}
       </div>\`;
@@ -469,6 +482,7 @@ function renderSidebar() {
         </select>
       </div>
       <button class="btn btn-primary" style="width:100%;justify-content:center;padding:10px" onclick="triggerPrint()">Cetak / Simpan PDF</button>
+      <div style="margin-top:8px;font-size:11px;color:#475569">Nama file PDF: <strong style="color:#0f172a">\${esc(getPrintFilename())}.pdf</strong></div>
     \`;
   }
 }
@@ -478,8 +492,32 @@ function parseRows(text) {
   if (!lines.length) return [];
   const delim = lines[0].includes('\\t') ? '\\t' : ((lines[0].match(/;/g)||[]).length > (lines[0].match(/,/g)||[]).length ? ';' : ',');
   const rows = lines.map(l => l.split(delim).map(c => c.trim().replace(/^"|"$/g, '')));
-  const start = /NAMA|KELAS|PERINGKAT/i.test(rows[0].join(' ')) ? 1 : 0;
-  return rows.slice(start).map((r, i) => ({ id: 'imp-' + Date.now() + '-' + i, namaSiswa: r[0] || 'Siswa', kelas: r[1] || '-', konsentrasiKeahlian: r[2] || '-', peringkat: r[3] || 'PERINGKAT 1' }));
+  const hasHeader = /NAMA|NISN|KELAS|PERINGKAT/i.test(rows[0].join(' '));
+  const start = hasHeader ? 1 : 0;
+  let colMap = Math.max(...rows.map(r => r.length)) >= 5
+    ? { nama: 0, nisn: 1, kelas: 2, konsentrasi: 3, peringkat: 4 }
+    : { nama: 0, nisn: -1, kelas: 1, konsentrasi: 2, peringkat: 3 };
+  if (hasHeader) {
+    const hdr = rows[0].map(h => h.toUpperCase().replace(/[\\s\\-]+/g, '_'));
+    const idx = (pats, fb) => { const f = hdr.findIndex(h => pats.some(p => h.includes(p))); return f !== -1 ? f : fb; };
+    const nisnIdx = idx(['NISN', 'NO_INDUK', 'NIS'], -1);
+    const hasNisn = nisnIdx !== -1;
+    colMap = {
+      nama: idx(['NAMA_SISWA', 'NAMA_LENGKAP', 'NAMA'], 0),
+      nisn: nisnIdx,
+      kelas: idx(['KELAS', 'ROMBEL'], hasNisn ? 2 : 1),
+      konsentrasi: idx(['KONSENTRASI', 'JURUSAN'], hasNisn ? 3 : 2),
+      peringkat: idx(['PERINGKAT', 'JUARA', 'PREDIKAT'], hasNisn ? 4 : 3)
+    };
+  }
+  return rows.slice(start).map((r, i) => ({
+    id: 'imp-' + Date.now() + '-' + i,
+    namaSiswa: r[colMap.nama] || 'Siswa',
+    nisn: colMap.nisn >= 0 ? (r[colMap.nisn] || '') : '',
+    kelas: r[colMap.kelas] || '-',
+    konsentrasiKeahlian: r[colMap.konsentrasi] || '-',
+    peringkat: r[colMap.peringkat] || 'PERINGKAT 1'
+  }));
 }
 
 function importCsvFile(e) {
@@ -505,6 +543,8 @@ function uploadAsset(e, key) {
 }
 
 window.addEventListener('resize', renderPreview);
+window.addEventListener('beforeprint', () => { document.title = getPrintFilename(); });
+window.addEventListener('afterprint', () => { document.title = DEFAULT_DOC_TITLE; });
 if (document.fonts && document.fonts.ready) {
   document.fonts.ready.then(renderPreview);
 }
