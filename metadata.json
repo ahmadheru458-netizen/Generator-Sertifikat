@@ -1,0 +1,6 @@
+{
+  "name": "Generator Piagam Penghargaan Otomatis - SMK Negeri 1 Sidayu",
+  "description": "Aplikasi generator piagam penghargaan otomatis dengan dukungan data massal CSV/Excel, 3 tema vektor elegan, auto-shrink font, dan cetak presisi A4 & F4 Landscape untuk SMK Negeri 1 Sidayu.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,1235 @@
+import React, { useRef, useState } from 'react';
+import {
+  Building2,
+  Check,
+  Download,
+  FileSpreadsheet,
+  FileUp,
+  Palette,
+  Plus,
+  Printer,
+  RotateCcw,
+  Trash2,
+  Upload,
+  Users,
+  X,
+} from 'lucide-react';
+import {
+  CERTIFICATE_THEMES,
+  DEFAULT_RIGHT_LOGO_PATH,
+  PAPER_SPECS,
+} from '../constants';
+import {
+  ControlTab,
+  InstitutionConfig,
+  PaperSize,
+  PrintConfig,
+  StudentRecord,
+  VisualAssetsConfig,
+} from '../types';
+import { createStudentId, downloadCsvTemplate, parseStudentText } from '../utils/csvParser';
+
+interface ControlPanelProps {
+  activeTab: ControlTab;
+  onTabChange: (tab: ControlTab) => void;
+  institution: InstitutionConfig;
+  onUpdateInstitution: (next: InstitutionConfig) => void;
+  onResetInstitution: () => void;
+  students: StudentRecord[];
+  activeStudentIndex: number;
+  onSelectStudent: (index: number) => void;
+  onSetStudents: (next: StudentRecord[]) => void;
+  onLoadSampleStudents: () => void;
+  visuals: VisualAssetsConfig;
+  onUpdateVisuals: (next: VisualAssetsConfig) => void;
+  printConfig: PrintConfig;
+  onUpdatePrintConfig: (next: PrintConfig) => void;
+  onPrint: () => void;
+  onDownloadStandaloneHtml: () => void;
+  isExportingHtml: boolean;
+}
+
+export const ControlPanel: React.FC<ControlPanelProps> = ({
+  activeTab,
+  onTabChange,
+  institution,
+  onUpdateInstitution,
+  onResetInstitution,
+  students,
+  activeStudentIndex,
+  onSelectStudent,
+  onSetStudents,
+  onLoadSampleStudents,
+  visuals,
+  onUpdateVisuals,
+  printConfig,
+  onUpdatePrintConfig,
+  onPrint,
+  onDownloadStandaloneHtml,
+  isExportingHtml,
+}) => {
+  const csvInputRef = useRef<HTMLInputElement>(null);
+  const leftLogoRef = useRef<HTMLInputElement>(null);
+  const rightLogoRef = useRef<HTMLInputElement>(null);
+  const signatureRef = useRef<HTMLInputElement>(null);
+
+  const [pasteText, setPasteText] = useState('');
+  const [importFeedback, setImportFeedback] = useState<string | null>(null);
+  const [newStudent, setNewStudent] = useState({
+    namaSiswa: '',
+    kelas: '',
+    konsentrasiKeahlian: '',
+    peringkat: 'PERINGKAT 1',
+  });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editDraft, setEditDraft] = useState<StudentRecord | null>(null);
+
+  const handleField = (key: keyof InstitutionConfig, value: string) => {
+    onUpdateInstitution({ ...institution, [key]: value });
+  };
+
+  const handleCsvUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const content = String(ev.target?.result ?? '');
+      const { records, delimiterUsed } = parseStudentText(content, false);
+      if (records.length > 0) {
+        onSetStudents(records);
+        onSelectStudent(0);
+        setImportFeedback(
+          `Berhasil mengimpor ${records.length} data siswa (pemisah "${delimiterUsed === ';' ? 'titik koma' : delimiterUsed === '\t' ? 'tab' : 'koma'}").`
+        );
+      } else {
+        setImportFeedback('File CSV kosong atau format kolom tidak terbaca.');
+      }
+    };
+    reader.readAsText(file, 'UTF-8');
+    e.target.value = '';
+  };
+
+  const handlePasteImport = (mode: 'replace' | 'append') => {
+    if (!pasteText.trim()) return;
+    const { records } = parseStudentText(pasteText, true);
+    if (records.length === 0) {
+      setImportFeedback('Tidak ada baris data yang valid ditemukan.');
+      return;
+    }
+    if (mode === 'replace') {
+      onSetStudents(records);
+      onSelectStudent(0);
+      setImportFeedback(`Memuat ${records.length} data siswa dari teks tempel.`);
+    } else {
+      const combined = [...students, ...records];
+      onSetStudents(combined);
+      onSelectStudent(students.length);
+      setImportFeedback(`Menambahkan ${records.length} siswa baru ke daftar.`);
+    }
+    setPasteText('');
+  };
+
+  const handleAddStudent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newStudent.namaSiswa.trim()) return;
+    const record: StudentRecord = {
+      id: createStudentId(),
+      namaSiswa: newStudent.namaSiswa.trim(),
+      kelas: newStudent.kelas.trim() || '-',
+      konsentrasiKeahlian: newStudent.konsentrasiKeahlian.trim() || '-',
+      peringkat: newStudent.peringkat.trim() || 'PERINGKAT 1',
+    };
+    const next = [...students, record];
+    onSetStudents(next);
+    onSelectStudent(next.length - 1);
+    setNewStudent({
+      namaSiswa: '',
+      kelas: '',
+      konsentrasiKeahlian: '',
+      peringkat: 'PERINGKAT 1',
+    });
+  };
+
+  const handleDeleteStudent = (id: string, idx: number) => {
+    const next = students.filter((s) => s.id !== id);
+    onSetStudents(next);
+    if (next.length === 0) {
+      onSelectStudent(0);
+    } else if (activeStudentIndex >= next.length) {
+      onSelectStudent(next.length - 1);
+    } else if (idx < activeStudentIndex) {
+      onSelectStudent(activeStudentIndex - 1);
+    }
+  };
+
+  const handleSaveEdit = () => {
+    if (!editDraft) return;
+    onSetStudents(students.map((s) => (s.id === editDraft.id ? editDraft : s)));
+    setEditingId(null);
+    setEditDraft(null);
+  };
+
+  const handleImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    target: 'leftLogoDataUrl' | 'rightLogoDataUrl' | 'signatureDataUrl'
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const dataUrl = String(ev.target?.result ?? '');
+      if (!dataUrl) return;
+      if (target === 'leftLogoDataUrl') {
+        onUpdateVisuals({ ...visuals, leftLogoDataUrl: dataUrl, showLeftLogo: true });
+      } else if (target === 'rightLogoDataUrl') {
+        onUpdateVisuals({ ...visuals, rightLogoDataUrl: dataUrl, showRightLogo: true });
+      } else {
+        onUpdateVisuals({ ...visuals, signatureDataUrl: dataUrl });
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const tabs: { id: ControlTab; label: string; icon: React.ReactNode }[] = [
+    { id: 'instansi', label: 'Instansi', icon: <Building2 className="w-3.5 h-3.5" /> },
+    { id: 'siswa', label: 'Data Siswa', icon: <Users className="w-3.5 h-3.5" /> },
+    { id: 'desain', label: 'Desain', icon: <Palette className="w-3.5 h-3.5" /> },
+    { id: 'cetak', label: 'Cetak A4/F4', icon: <Printer className="w-3.5 h-3.5" /> },
+  ];
+
+  const printableCount = (() => {
+    if (students.length === 0) return 0;
+    if (printConfig.scope === 'active') return 1;
+    if (printConfig.scope === 'all') return students.length;
+    const s = Math.max(1, Math.min(students.length, printConfig.rangeStart || 1));
+    const e = Math.max(s, Math.min(students.length, printConfig.rangeEnd || students.length));
+    return e - s + 1;
+  })();
+
+  return (
+    <aside className="no-print w-full lg:w-[430px] xl:w-[460px] shrink-0 bg-white border-r border-slate-200 flex flex-col lg:h-[calc(100vh-57px)]">
+      {/* Tab Navigation */}
+      <div className="p-2.5 border-b border-slate-200 bg-slate-50/80">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-slate-200/70 rounded-lg">
+          {tabs.map((tab) => {
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onTabChange(tab.id)}
+                className={`flex items-center justify-center gap-1.5 px-2 py-2 rounded-md text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  isActive
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                }`}
+              >
+                {tab.icon}
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tab Body */}
+      <div className="flex-1 overflow-y-auto thin-scrollbar p-4 space-y-5">
+        {/* TAB 1: INSTANSI */}
+        {activeTab === 'instansi' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">Identitas & Kop Instansi</h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Perubahan langsung tampil di pratinjau piagam.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onResetInstitution}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200/70 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Default
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Baris Kop 1
+                </label>
+                <input
+                  type="text"
+                  value={institution.kopBaris1}
+                  onChange={(e) => handleField('kopBaris1', e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Baris Kop 2
+                </label>
+                <input
+                  type="text"
+                  value={institution.kopBaris2}
+                  onChange={(e) => handleField('kopBaris2', e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Nama Sekolah
+                </label>
+                <input
+                  type="text"
+                  value={institution.namaSekolah}
+                  onChange={(e) => handleField('namaSekolah', e.target.value)}
+                  className="w-full px-3 py-2 text-sm font-semibold border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-slate-100">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Judul Piagam
+                  </label>
+                  <input
+                    type="text"
+                    value={institution.judulPiagam}
+                    onChange={(e) => handleField('judulPiagam', e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nomor Surat
+                  </label>
+                  <input
+                    type="text"
+                    value={institution.nomorSurat}
+                    onChange={(e) => handleField('nomorSurat', e.target.value)}
+                    className="w-full px-3 py-2 text-sm font-mono-tabular border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                  />
+                  <p className="text-[11px] text-slate-400 mt-1">
+                    Tips: ketik {'{NO}'} untuk nomor urut otomatis (001, 002).
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Keterangan Kegiatan
+                </label>
+                <textarea
+                  rows={2}
+                  value={institution.keteranganKegiatan}
+                  onChange={(e) => handleField('keteranganKegiatan', e.target.value)}
+                  className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 resize-none"
+                />
+              </div>
+
+              <div className="pt-2 border-t border-slate-100 space-y-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tempat & Tanggal
+                  </label>
+                  <input
+                    type="text"
+                    value={institution.tempatTanggal}
+                    onChange={(e) => handleField('tempatTanggal', e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nama Kepala Sekolah
+                  </label>
+                  <input
+                    type="text"
+                    value={institution.namaKepsek}
+                    onChange={(e) => handleField('namaKepsek', e.target.value)}
+                    className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Pangkat / Golongan
+                    </label>
+                    <input
+                      type="text"
+                      value={institution.pangkatGolongan}
+                      onChange={(e) => handleField('pangkatGolongan', e.target.value)}
+                      className="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      NIP
+                    </label>
+                    <input
+                      type="text"
+                      value={institution.nip}
+                      onChange={(e) => handleField('nip', e.target.value)}
+                      className="w-full px-3 py-2 text-sm font-mono-tabular border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: DATA SISWA */}
+        {activeTab === 'siswa' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  Manajemen Data Siswa
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5 font-mono-tabular">
+                  Total: {students.length} siswa · Aktif #{students.length > 0 ? activeStudentIndex + 1 : 0}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={downloadCsvTemplate}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  title="Download Template CSV"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  Template
+                </button>
+                <button
+                  type="button"
+                  onClick={onLoadSampleStudents}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200/80 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  Contoh Data
+                </button>
+              </div>
+            </div>
+
+            {/* CSV Upload + Excel Paste */}
+            <div className="border border-slate-200 rounded-xl p-3 bg-slate-50/60 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                  <FileSpreadsheet className="w-4 h-4 text-slate-600" />
+                  Impor Massal (CSV / Excel / Sheets)
+                </span>
+                <input
+                  ref={csvInputRef}
+                  type="file"
+                  accept=".csv,.txt"
+                  onChange={handleCsvUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => csvInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <FileUp className="w-3.5 h-3.5" />
+                  Unggah .CSV
+                </button>
+              </div>
+
+              <div>
+                <textarea
+                  rows={3}
+                  value={pasteText}
+                  onChange={(e) => setPasteText(e.target.value)}
+                  placeholder={
+                    'Tempel (Copy-Paste) baris tabel dari Excel / Google Sheets:\nNAMA_SISWA\tKELAS\tKONSENTRASI_KEAHLIAN\tPERINGKAT'
+                  }
+                  className="w-full px-2.5 py-2 text-xs font-mono-tabular bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900/15 focus:border-slate-900 resize-y"
+                />
+                <div className="flex items-center justify-between gap-2 mt-2">
+                  <span className="text-[11px] text-slate-500">
+                    Mendukung pemisah Tab, koma (,), atau titik koma (;).
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={!pasteText.trim()}
+                      onClick={() => handlePasteImport('append')}
+                      className="px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-100 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      Tambahkan
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!pasteText.trim()}
+                      onClick={() => handlePasteImport('replace')}
+                      className="px-2.5 py-1.5 text-xs font-semibold text-white bg-blue-700 hover:bg-blue-800 disabled:opacity-40 rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      Ganti Semua
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {importFeedback && (
+                <div className="flex items-center justify-between gap-2 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-md px-2.5 py-1.5">
+                  <span>{importFeedback}</span>
+                  <button
+                    type="button"
+                    onClick={() => setImportFeedback(null)}
+                    className="text-emerald-700 hover:text-emerald-900 cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Manual Add Student Form */}
+            <form
+              onSubmit={handleAddStudent}
+              className="border border-slate-200 rounded-xl p-3 space-y-2.5 bg-white"
+            >
+              <div className="text-xs font-semibold text-slate-800">
+                Tambah Siswa Manual
+              </div>
+              <input
+                type="text"
+                required
+                placeholder="NAMA_SISWA (contoh: Ahmad Fathurrohman)"
+                value={newStudent.namaSiswa}
+                onChange={(e) =>
+                  setNewStudent({ ...newStudent, namaSiswa: e.target.value })
+                }
+                className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  placeholder="KELAS (misal: XI TKJ 1)"
+                  value={newStudent.kelas}
+                  onChange={(e) =>
+                    setNewStudent({ ...newStudent, kelas: e.target.value })
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                />
+                <input
+                  type="text"
+                  placeholder="PERINGKAT (misal: PERINGKAT 1)"
+                  value={newStudent.peringkat}
+                  onChange={(e) =>
+                    setNewStudent({ ...newStudent, peringkat: e.target.value })
+                  }
+                  className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                />
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="KONSENTRASI_KEAHLIAN (misal: Teknik Komputer dan Jaringan)"
+                  value={newStudent.konsentrasiKeahlian}
+                  onChange={(e) =>
+                    setNewStudent({
+                      ...newStudent,
+                      konsentrasiKeahlian: e.target.value,
+                    })
+                  }
+                  className="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-slate-900"
+                />
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  Tambah
+                </button>
+              </div>
+            </form>
+
+            {/* Student List */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-slate-700">
+                  Daftar Penerima Piagam ({students.length})
+                </span>
+                {students.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSetStudents([]);
+                      onSelectStudent(0);
+                    }}
+                    className="text-xs text-rose-600 hover:text-rose-700 font-medium cursor-pointer"
+                  >
+                    Kosongkan Daftar
+                  </button>
+                )}
+              </div>
+
+              {students.length === 0 ? (
+                <div className="text-center py-6 px-4 border border-dashed border-slate-300 rounded-xl bg-slate-50">
+                  <p className="text-xs text-slate-600 font-medium">
+                    Belum ada data siswa.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={onLoadSampleStudents}
+                    className="mt-2 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                  >
+                    Muat Contoh Data SMKN 1 Sidayu
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-200 border border-slate-200 rounded-xl overflow-hidden bg-white">
+                  {students.map((stu, idx) => {
+                    const isSelected = idx === activeStudentIndex;
+                    const isEditing = editingId === stu.id && editDraft;
+
+                    if (isEditing && editDraft) {
+                      return (
+                        <div key={stu.id} className="p-3 bg-slate-50 space-y-2">
+                          <input
+                            type="text"
+                            value={editDraft.namaSiswa}
+                            onChange={(e) =>
+                              setEditDraft({ ...editDraft, namaSiswa: e.target.value })
+                            }
+                            className="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-md bg-white"
+                          />
+                          <div className="grid grid-cols-2 gap-2">
+                            <input
+                              type="text"
+                              value={editDraft.kelas}
+                              onChange={(e) =>
+                                setEditDraft({ ...editDraft, kelas: e.target.value })
+                              }
+                              className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                            />
+                            <input
+                              type="text"
+                              value={editDraft.peringkat}
+                              onChange={(e) =>
+                                setEditDraft({ ...editDraft, peringkat: e.target.value })
+                              }
+                              className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                            />
+                          </div>
+                          <input
+                            type="text"
+                            value={editDraft.konsentrasiKeahlian}
+                            onChange={(e) =>
+                              setEditDraft({
+                                ...editDraft,
+                                konsentrasiKeahlian: e.target.value,
+                              })
+                            }
+                            className="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-md bg-white"
+                          />
+                          <div className="flex justify-end gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingId(null);
+                                setEditDraft(null);
+                              }}
+                              className="px-2.5 py-1 text-xs font-medium text-slate-600 hover:text-slate-900 cursor-pointer"
+                            >
+                              Batal
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleSaveEdit}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-slate-900 rounded-md cursor-pointer"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                              Simpan
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div
+                        key={stu.id}
+                        onClick={() => onSelectStudent(idx)}
+                        className={`px-3 py-2.5 flex items-start justify-between gap-2 cursor-pointer transition-colors ${
+                          isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50'
+                        }`}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`text-[11px] font-mono-tabular shrink-0 ${
+                                isSelected ? 'text-slate-300' : 'text-slate-400'
+                              }`}
+                            >
+                              {String(idx + 1).padStart(2, '0')}
+                            </span>
+                            <p className="text-xs font-semibold truncate">
+                              {stu.namaSiswa}
+                            </p>
+                          </div>
+                          <p
+                            className={`text-[11px] mt-0.5 truncate pl-6 ${
+                              isSelected ? 'text-slate-300' : 'text-slate-500'
+                            }`}
+                          >
+                            {stu.kelas} · {stu.konsentrasiKeahlian} · {stu.peringkat}
+                          </p>
+                        </div>
+
+                        <div
+                          className="flex items-center gap-1 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingId(stu.id);
+                              setEditDraft({ ...stu });
+                            }}
+                            className={`px-2 py-1 text-[11px] font-medium rounded transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'text-slate-200 hover:bg-white/15'
+                                : 'text-slate-600 hover:bg-slate-200/70'
+                            }`}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteStudent(stu.id, idx)}
+                            aria-label={`Hapus ${stu.namaSiswa}`}
+                            className={`p-1 rounded transition-colors cursor-pointer ${
+                              isSelected
+                                ? 'text-slate-300 hover:text-rose-300 hover:bg-white/10'
+                                : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50'
+                            }`}
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: DESAIN */}
+        {activeTab === 'desain' && (
+          <div className="space-y-5">
+            {/* Theme Selector */}
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">Tema Vektor Piagam</h2>
+              <p className="text-xs text-slate-500 mt-0.5 mb-2.5">
+                Bingkai & ornamen SVG murni tanpa gambar eksternal.
+              </p>
+              <div className="space-y-2">
+                {CERTIFICATE_THEMES.map((t) => {
+                  const selected = visuals.theme === t.id;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => onUpdateVisuals({ ...visuals, theme: t.id })}
+                      className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between gap-3 cursor-pointer ${
+                        selected
+                          ? 'border-slate-900 bg-slate-900/5 ring-1 ring-slate-900'
+                          : 'border-slate-200 hover:border-slate-300 bg-white'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="flex -space-x-1.5 shrink-0">
+                          <span
+                            className="w-6 h-6 rounded-full border border-white shadow-xs"
+                            style={{ backgroundColor: t.primaryColor }}
+                          />
+                          <span
+                            className="w-6 h-6 rounded-full border border-white shadow-xs"
+                            style={{ backgroundColor: t.accentColor }}
+                          />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-900">{t.name}</p>
+                          <p className="text-[11px] text-slate-500">{t.subtitle}</p>
+                        </div>
+                      </div>
+                      {selected && <Check className="w-4 h-4 text-slate-900 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Name Typography */}
+            <div className="pt-4 border-t border-slate-200">
+              <label className="block text-xs font-bold text-slate-900 mb-2">
+                Gaya Huruf Nama Siswa (Auto-Shrink Aktif)
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => onUpdateVisuals({ ...visuals, nameFont: 'serif' })}
+                  className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                    visuals.nameFont === 'serif'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                  }`}
+                >
+                  <p className="font-cert-serif font-bold text-sm">Playfair Serif</p>
+                  <p
+                    className={`text-[11px] mt-0.5 ${
+                      visuals.nameFont === 'serif' ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    Formal & Tegas
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onUpdateVisuals({ ...visuals, nameFont: 'script' })}
+                  className={`p-2.5 rounded-lg border text-left transition-all cursor-pointer ${
+                    visuals.nameFont === 'script'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                  }`}
+                >
+                  <p className="font-cert-script text-lg leading-none">Great Vibes</p>
+                  <p
+                    className={`text-[11px] mt-1 ${
+                      visuals.nameFont === 'script' ? 'text-slate-300' : 'text-slate-500'
+                    }`}
+                  >
+                    Kaligrafi Klasik
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {/* Image Uploads */}
+            <div className="pt-4 border-t border-slate-200 space-y-3">
+              <h3 className="text-xs font-bold text-slate-900">
+                Logo Instansi & Tanda Tangan Kepala Sekolah
+              </h3>
+
+              {/* Logo Kiri */}
+              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-800">
+                    Logo Kiri (Pemprov / Tut Wuri)
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={visuals.showLeftLogo}
+                      onChange={(e) =>
+                        onUpdateVisuals({ ...visuals, showLeftLogo: e.target.checked })
+                      }
+                      className="rounded border-slate-300"
+                    />
+                    Tampilkan
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={leftLogoRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, 'leftLogoDataUrl')}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => leftLogoRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Unggah Logo Kiri
+                  </button>
+                  {visuals.leftLogoDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateVisuals({ ...visuals, leftLogoDataUrl: null })
+                      }
+                      className="px-2.5 py-1.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                    >
+                      Gunakan Vektor Default
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Logo Kanan */}
+              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-800">
+                    Logo Kanan (SMK Negeri 1 Sidayu)
+                  </span>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={visuals.showRightLogo}
+                      onChange={(e) =>
+                        onUpdateVisuals({ ...visuals, showRightLogo: e.target.checked })
+                      }
+                      className="rounded border-slate-300"
+                    />
+                    Tampilkan
+                  </label>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={rightLogoRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, 'rightLogoDataUrl')}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => rightLogoRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Ganti Logo Kanan
+                  </button>
+                  {visuals.rightLogoDataUrl !== DEFAULT_RIGHT_LOGO_PATH && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateVisuals({
+                          ...visuals,
+                          rightLogoDataUrl: DEFAULT_RIGHT_LOGO_PATH,
+                          showRightLogo: true,
+                        })
+                      }
+                      className="px-2.5 py-1.5 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
+                    >
+                      Logo SMKN 1 Sidayu
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* TTD & Stempel */}
+              <div className="p-3 rounded-xl border border-slate-200 bg-slate-50/70 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-slate-800">
+                    Tanda Tangan & Stempel (PNG Transparan)
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    ref={signatureRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => handleImageUpload(e, 'signatureDataUrl')}
+                    className="hidden"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => signatureRef.current?.click()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-100 rounded-md cursor-pointer"
+                  >
+                    <Upload className="w-3.5 h-3.5" />
+                    Unggah TTD / Stempel
+                  </button>
+                  {visuals.signatureDataUrl && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onUpdateVisuals({ ...visuals, signatureDataUrl: null })
+                      }
+                      className="px-2.5 py-1.5 text-xs text-rose-600 hover:text-rose-700 cursor-pointer"
+                    >
+                      Hapus TTD
+                    </button>
+                  )}
+                </div>
+                {visuals.signatureDataUrl && (
+                  <div className="pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-slate-600 mb-1">
+                      <span>Skala TTD & Stempel</span>
+                      <span className="font-mono-tabular">{visuals.signatureScale}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={160}
+                      step={5}
+                      value={visuals.signatureScale}
+                      onChange={(e) =>
+                        onUpdateVisuals({
+                          ...visuals,
+                          signatureScale: Number(e.target.value),
+                        })
+                      }
+                      className="w-full accent-slate-900"
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 4: CETAK A4 / F4 */}
+        {activeTab === 'cetak' && (
+          <div className="space-y-5">
+            <div>
+              <h2 className="text-sm font-bold text-slate-900">
+                Pengaturan Cetak A4 & F4 (Folio)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Mengatur dimensi kanvas pratinjau dan aturan @page cetak secara otomatis.
+              </p>
+            </div>
+
+            {/* Ukuran Kertas Dinamis */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold text-slate-800">
+                Ukuran Kertas (Landscape)
+              </label>
+              <div className="grid grid-cols-1 gap-2">
+                {(['A4', 'F4'] as PaperSize[]).map((sizeKey) => {
+                  const spec = PAPER_SPECS[sizeKey];
+                  const active = printConfig.paperSize === sizeKey;
+                  return (
+                    <button
+                      key={sizeKey}
+                      type="button"
+                      onClick={() =>
+                        onUpdatePrintConfig({ ...printConfig, paperSize: sizeKey })
+                      }
+                      className={`w-full text-left p-3 rounded-xl border transition-all flex items-center justify-between cursor-pointer ${
+                        active
+                          ? 'border-slate-900 bg-slate-900 text-white'
+                          : 'border-slate-200 bg-white text-slate-800 hover:border-slate-300'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-xs font-bold">{spec.label}</p>
+                        <p
+                          className={`text-[11px] font-mono-tabular mt-0.5 ${
+                            active ? 'text-slate-300' : 'text-slate-500'
+                          }`}
+                        >
+                          @page size: {spec.widthMm}mm {spec.heightMm}mm
+                        </p>
+                      </div>
+                      {active && <Check className="w-4 h-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Cakupan Cetak */}
+            <div className="space-y-2 pt-3 border-t border-slate-200">
+              <label className="block text-xs font-bold text-slate-800">
+                Cakupan Halaman Cetak
+              </label>
+              <div className="space-y-1.5">
+                {[
+                  {
+                    id: 'active' as const,
+                    title: 'Cetak Piagam Aktif',
+                    desc: `Hanya mencetak siswa #${students.length > 0 ? activeStudentIndex + 1 : 0} (1 halaman)`,
+                  },
+                  {
+                    id: 'all' as const,
+                    title: 'Cetak Semua Piagam (Bulk Print)',
+                    desc: `Mencetak seluruh ${students.length} piagam terpisah per halaman`,
+                  },
+                  {
+                    id: 'range' as const,
+                    title: 'Cetak Rentang Nomor',
+                    desc: 'Pilih nomor urut siswa mulai hingga selesai',
+                  },
+                ].map((opt) => (
+                  <label
+                    key={opt.id}
+                    className={`flex items-start gap-2.5 p-2.5 rounded-lg border cursor-pointer transition-colors ${
+                      printConfig.scope === opt.id
+                        ? 'border-slate-900 bg-slate-50'
+                        : 'border-slate-200 hover:bg-slate-50/70'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="print-scope"
+                      checked={printConfig.scope === opt.id}
+                      onChange={() =>
+                        onUpdatePrintConfig({ ...printConfig, scope: opt.id })
+                      }
+                      className="mt-0.5 accent-slate-900"
+                    />
+                    <div>
+                      <p className="text-xs font-semibold text-slate-900">{opt.title}</p>
+                      <p className="text-[11px] text-slate-500">{opt.desc}</p>
+                    </div>
+                  </label>
+                ))}
+              </div>
+
+              {printConfig.scope === 'range' && (
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Dari Nomor
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, students.length)}
+                      value={printConfig.rangeStart}
+                      onChange={(e) =>
+                        onUpdatePrintConfig({
+                          ...printConfig,
+                          rangeStart: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 text-xs font-mono-tabular border border-slate-300 rounded-md"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      Sampai Nomor
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={Math.max(1, students.length)}
+                      value={printConfig.rangeEnd}
+                      onChange={(e) =>
+                        onUpdatePrintConfig({
+                          ...printConfig,
+                          rangeEnd: Math.max(1, Number(e.target.value) || 1),
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 text-xs font-mono-tabular border border-slate-300 rounded-md"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Margin / Skala Cetak */}
+            <div className="space-y-2 pt-3 border-t border-slate-200">
+              <label className="block text-xs font-bold text-slate-800">
+                Margin & Skala Printer
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdatePrintConfig({ ...printConfig, marginMode: 'full' })
+                  }
+                  className={`p-2.5 rounded-lg border text-left cursor-pointer ${
+                    printConfig.marginMode === 'full'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-800'
+                  }`}
+                >
+                  <p className="text-xs font-bold">Full Bleed (0 mm)</p>
+                  <p
+                    className={`text-[11px] mt-0.5 ${
+                      printConfig.marginMode === 'full'
+                        ? 'text-slate-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    PDF / Printer Borderless
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdatePrintConfig({ ...printConfig, marginMode: 'safe' })
+                  }
+                  className={`p-2.5 rounded-lg border text-left cursor-pointer ${
+                    printConfig.marginMode === 'safe'
+                      ? 'border-slate-900 bg-slate-900 text-white'
+                      : 'border-slate-200 bg-white text-slate-800'
+                  }`}
+                >
+                  <p className="text-xs font-bold">Margin Aman (5 mm)</p>
+                  <p
+                    className={`text-[11px] mt-0.5 ${
+                      printConfig.marginMode === 'safe'
+                        ? 'text-slate-300'
+                        : 'text-slate-500'
+                    }`}
+                  >
+                    Printer Rumahan / Kantor
+                  </p>
+                </button>
+              </div>
+            </div>
+
+            {/* Print Actions */}
+            <div className="pt-2 space-y-2">
+              <button
+                type="button"
+                disabled={printableCount === 0}
+                onClick={onPrint}
+                className="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-40 text-white text-sm font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                Cetak {printableCount} Piagam ({printConfig.paperSize})
+              </button>
+
+              <button
+                type="button"
+                disabled={isExportingHtml}
+                onClick={onDownloadStandaloneHtml}
+                className="w-full py-2 px-4 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                {isExportingHtml
+                  ? 'Menyiapkan File HTML Mandiri...'
+                  : 'Unduh File HTML Mandiri (.html)'}
+              </button>
+            </div>
+
+            {/* Panduan Dialog Print */}
+            <div className="p-3.5 rounded-xl border border-slate-200 bg-slate-50 text-xs space-y-2">
+              <p className="font-bold text-slate-900">
+                Panduan Pengaturan Dialog Print Browser
+              </p>
+              <ol className="list-decimal list-inside space-y-1 text-slate-600 leading-relaxed">
+                <li>
+                  Pilih tujuan printer atau <strong>Save as PDF</strong>.
+                </li>
+                <li>
+                  Pastikan <strong>Layout: Landscape</strong> dan ukuran kertas sesuai (
+                  <strong>A4</strong> atau <strong>F4 / 215×330mm</strong>).
+                </li>
+                <li>
+                  Buka <strong>More Settings</strong>: hilangkan centang{' '}
+                  <strong>Headers and footers</strong> agar URL/tanggal browser tidak ikut
+                  tercetak.
+                </li>
+                <li>
+                  Centang <strong>Background graphics</strong> agar warna tema dan bingkai
+                  vektor tampil utuh.
+                </li>
+              </ol>
+            </div>
+          </div>
+        )}
+      </div>
+    </aside>
+  );
+};
